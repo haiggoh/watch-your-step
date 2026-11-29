@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.0] — 2026-11-29
+
+### Added — `zsh/var-colon-modifier` rule (waypoint watch-your-step-zsh-var)
+
+- New rule `zsh/var-colon-modifier` (warn, zsh only): `$name:` followed by a zsh modifier letter is read as a history-style modifier, not text — also inside double quotes. Measured 2026-11-29: `M=origin/main; git show $M:config/remote-agents.sh` handed git `origin/mainonfig/…`, and `$X:src` aborts the whole line with `bad substitution`.
+- The modifier set was measured in zsh 5.9, not copied from docs: `a A c e h l P q Q r t u`, `s`/`&` (substitution), and the `g`/`w` prefixes fire; `x`, `b`, `p` and digits stay literal, so `http://$host:8080`, `$M:path` and `$M:xyz` are silent. `${M}:x`, `"$M":x`, `${M:-x}`, `$((…))`, single quotes, `\$M:t` and bash sessions are must-not-fire cases.
+- Fix text: write `${name}:…` (or `"$name":…`).
+
 ## [0.11.2] — 2026-11-29
 
 - `test_skill_md_does_not_restate_the_primer_budget` (0.11.1) now catches every spelling of a

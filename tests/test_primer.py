@@ -108,7 +108,7 @@ def test_disabled_ids_are_omitted():
 def test_bash_shell_omits_zsh_only_rules():
     text = wys.build_primer(RULES, shell="bash", disabled=set())
     zsh_only = [r for r in RULES if r["shells"] == ["zsh"]]
-    assert len(zsh_only) == 5, "expected the 5 zsh-only rules"
+    assert len(zsh_only) == 6, "expected the 6 zsh-only rules"
     for r in zsh_only:
         assert r["primer"] not in text, r["id"]
     for r in RULES:

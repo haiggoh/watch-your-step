@@ -282,6 +282,25 @@
    "incident": "2026-10-25, observation 0046: 17 coverage greps printed nothing, including the planted positive control"
   },
   {
+   "id": "zsh/var-colon-modifier",
+   "severity": "warn",
+   "tools": [
+    "Bash"
+   ],
+   "shells": [
+    "zsh"
+   ],
+   "context": [
+    "bare",
+    "dquote"
+   ],
+   "pattern": "(?<!\\\\)\\$(?:[A-Za-z_]\\w*|[0-9]+):[gw]?[aAcehlPqQrstu&]",
+   "message": "zsh reads `$name:` followed by a modifier letter (h t r e a A P c l u q Q s & — also inside double quotes) as a history-style modifier, not as text: `git show $M:config/x` passes `origin/mainonfig/x`, and `$X:src` aborts the line with 'bad substitution'.",
+   "fix": "write ${name}:… (or \"$name\":…) so the colon stays literal",
+   "primer": "In zsh $x:h/:t/:c/:s is a modifier, even in \"…\"; write ${x}:…",
+   "incident": "2026-11-29: M=origin/main; git show $M:config/remote-agents.sh — git saw origin/mainonfig/… (:c ate the colon and the c)"
+  },
+  {
    "id": "git/branch-delete-unrecoverable",
    "severity": "block",
    "stateful": true,
