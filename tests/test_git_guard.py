@@ -243,6 +243,13 @@ def gcfg(*args):
     return p.stdout.strip() if p.returncode == 0 else None
 
 
+def gcfg_set(*args) -> str:
+    """gcfg for a key the test expects to be SET: a named failure instead of a TypeError on None."""
+    value = gcfg(*args)
+    assert value is not None, f"git config --global {' '.join(args)} is unset"
+    return value
+
+
 SCRIPT = str((ROOT / "bin" / "watch-your-step.py").resolve())
 
 
@@ -252,19 +259,19 @@ def test_ensure_installs_both_hooks_and_announces(own_global):
     assert "installed a git branch-deletion guard" in out and "git-guard uninstall" in out
     assert gcfg("hook.wys-branch-guard.event") == "reference-transaction"
     assert gcfg("hook.wys-push-guard.event") == "pre-push"
-    assert SCRIPT in gcfg("hook.wys-branch-guard.command")
+    assert SCRIPT in gcfg_set("hook.wys-branch-guard.command")
     # git appends "$@": the ref one-liner must END in a command that ignores arguments (`true`),
     # the push one-liner in the exec that consumes them — never in `exit 0` (fail-closed, measured)
-    ref_cmd = gcfg("hook.wys-branch-guard.command")
+    ref_cmd = gcfg_set("hook.wys-branch-guard.command")
     assert "git-hook ref prepared" in ref_cmd and ref_cmd.rstrip().endswith("; true")
-    assert gcfg("hook.wys-push-guard.command").rstrip().endswith('exec python3 "$f" git-hook push')
+    assert gcfg_set("hook.wys-push-guard.command").rstrip().endswith('exec python3 "$f" git-hook push')
 
 
 def test_ensure_twice_is_silent_and_idempotent(own_global):
     wys.git_guard("ensure", SCRIPT)
     code, out = wys.git_guard("ensure", SCRIPT)
     assert code == 0 and out == ""
-    assert gcfg("--get-all", "hook.wys-branch-guard.event").splitlines() == ["reference-transaction"]
+    assert gcfg_set("--get-all", "hook.wys-branch-guard.event").splitlines() == ["reference-transaction"]
 
 
 def test_uninstall_is_respected_by_later_ensures(own_global):
@@ -283,7 +290,7 @@ def test_ensure_rewrites_a_stale_script_path(own_global):
     wys.git_guard("ensure", "/old/cache/0.5.9/bin/watch-your-step.py")
     code, out = wys.git_guard("ensure", SCRIPT)
     assert "updated" in out
-    assert SCRIPT in gcfg("hook.wys-branch-guard.command")
+    assert SCRIPT in gcfg_set("hook.wys-branch-guard.command")
 
 
 def test_ensure_leaves_every_other_key_alone(own_global):
@@ -317,8 +324,8 @@ def test_ensure_runs_concurrently_without_duplicates(own_global):
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE) for _ in range(4)]
     for p in procs:
         p.communicate(timeout=30)
-    assert gcfg("--get-all", "hook.wys-branch-guard.event").splitlines() == ["reference-transaction"]
-    assert gcfg("--get-all", "hook.wys-push-guard.event").splitlines() == ["pre-push"]
+    assert gcfg_set("--get-all", "hook.wys-branch-guard.event").splitlines() == ["reference-transaction"]
+    assert gcfg_set("--get-all", "hook.wys-push-guard.event").splitlines() == ["pre-push"]
 
 
 def test_status_shows_gits_own_view(own_global):

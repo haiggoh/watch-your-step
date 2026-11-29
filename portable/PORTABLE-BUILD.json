@@ -68,10 +68,10 @@
     "hooks/hooks.json": "1d4dcbfada86a9a00af0317a56beaa67823abd9068e6f9f541167dca559d6874",
     "rules/rules.json": "6fbae520706bf1f2659e0e7c651bc0f2798c90de59b41b1e61f7801f87504206",
     "scripts/watch-your-step.py": "0be93fa318d92657c9df2a886812a95580ccf001ce8e224d8c1fe12cbad9fc32",
-    "skills/watch-your-step/SKILL.md": "7b64eecc99b3ee592d202bba8301a45f9adc1bbd77afdca7162ef5e4e2ecdcca"
+    "skills/watch-your-step/SKILL.md": "d77469ceff0d1a6c072ae0935396bacbb2fd4f0161564d1a89ea3abdb1707909"
   },
   "schema": "haiggoh-portable-build/1",
-  "source_commit": "f7c6f291312021111f358b303382df156e30cd7c",
+  "source_commit": "0d2201dba50aa81dddf95400dbc7dd1906592b81",
   "source_repo": "haiggoh/watch-your-step",
   "transform_version": "1"
 }
