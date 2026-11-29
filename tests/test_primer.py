@@ -54,6 +54,16 @@ def test_every_rule_has_a_primer_within_budget():
     assert total <= PRIMER_MAX_TOTAL, f"primers total {total} chars (budget {PRIMER_MAX_TOTAL})"
 
 
+def test_skill_md_does_not_restate_the_primer_budget():
+    # The budgets live above; a copied figure in the skill drifted once (2,400 vs 4100), so the
+    # skill must point at the constants by name and carry no "<number> chars" of its own.
+    import re
+    skill = (ROOT / "skills" / "watch-your-step" / "SKILL.md").read_text()
+    copies = re.findall(r"\d[\d,]*\s+chars", skill)  # \s+: the 2,400 copy wrapped across a line
+    assert not copies, f"SKILL.md restates a budget figure {copies}; name the constant instead"
+    assert "PRIMER_MAX_TOTAL" in skill and "PRIMER_MAX_LINE" in skill
+
+
 def test_primer_lists_every_enabled_rule_for_the_shell():
     text = wys.build_primer(RULES, shell="zsh", disabled=set(), notes=NOTES)
     assert text

@@ -27,6 +27,7 @@ def test_evaluate_overhead_is_well_under_half_a_second():
     from pathlib import Path
     root = Path(__file__).resolve().parent.parent
     spec = importlib.util.spec_from_file_location("wys_perf", root / "bin" / "watch-your-step.py")
+    assert spec and spec.loader
     wys = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(wys)
     rules = json.loads((root / "rules" / "rules.json").read_text())["rules"]

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.11.1] — 2026-11-29
+
+- **SKILL.md no longer copies the primer budgets.** It said "total budget 2,400 chars" while
+  `PRIMER_MAX_TOTAL` has been 4100 since 2026-11-25; the per-line "110 chars" was a second copy of
+  `PRIMER_MAX_LINE`. Both now name the constant in `tests/test_primer.py`. New
+  `test_skill_md_does_not_restate_the_primer_budget` fails if any `<number> chars` figure returns
+  (its regex spans line wraps: the stale 2,400 was wrapped across two lines).
+- `pyright tests` is clean (was 11 errors, all real `Optional` narrowing, none configured away):
+  `test_git_guard.py` gains `gcfg_set()` for keys a test expects to be set (a named assertion
+  instead of a `TypeError` on `None`; `gcfg()` still returns `None` for the absence checks), and
+  `test_hermetic.py` asserts its import spec like the other test modules do.
+
 ## [0.11.0] — 2026-11-26
 
 ### Added — `git/force-push-published` rule + pre-push refusal of non-fast-forward updates (plan 2026-11-26-merge-not-rebase-published-branches)
