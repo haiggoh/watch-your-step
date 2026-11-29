@@ -1020,6 +1020,153 @@
    "expect": "pass",
    "tool": "Bash",
    "command": "ls"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "flag",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "git show $M:config/remote-agents.sh"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "flag",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "echo $p:h"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "flag",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "cp $src:t /tmp"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "flag",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "echo \"$M:t\""
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "flag",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "scp f $host:tmp/"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "flag",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "export PYTHONPATH=$X:src"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "flag",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "echo $1:h"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "flag",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "echo $M:gs/a/b/"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "git show ${M}:config/remote-agents.sh"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "git show \"$M\":config/x"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "curl http://$host:8080/x"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "echo $((x>1?1:0))"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "echo ${M:-x}"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "echo '$M:t'"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "echo \\$M:t"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "git show $M:path/x"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "echo $M:xyz"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "echo \"$host:$port\""
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "export PATH=$PATH:$HOME/bin"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "docker run -v $PWD:/app img"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "bash",
+   "command": "git show $M:config/x"
   }
  ]
 }
