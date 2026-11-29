@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.2] — 2026-11-29
+
+- `test_skill_md_does_not_restate_the_primer_budget` (0.11.1) now catches every spelling of a
+  copied budget figure: `\d[\d,]*[\s-]+char(?:acter)?s?\b` matches "2,400 characters" and
+  "110-char", which the 0.11.1 pattern (`… chars` only) let through, as well as a figure wrapped
+  across a line. Checked against planted copies: both new spellings fail the new test and pass the
+  old one. Review follow-up; no runtime change.
+
 ## [0.11.1] — 2026-11-29
 
 - **SKILL.md no longer copies the primer budgets.** It said "total budget 2,400 chars" while

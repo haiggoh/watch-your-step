@@ -59,7 +59,8 @@ def test_skill_md_does_not_restate_the_primer_budget():
     # skill must point at the constants by name and carry no "<number> chars" of its own.
     import re
     skill = (ROOT / "skills" / "watch-your-step" / "SKILL.md").read_text()
-    copies = re.findall(r"\d[\d,]*\s+chars", skill)  # \s+: the 2,400 copy wrapped across a line
+    # [\s-]+: the 2,400 copy wrapped across a line, and "110-char"; char(acter)s?: every spelling
+    copies = re.findall(r"\d[\d,]*[\s-]+char(?:acter)?s?\b", skill)
     assert not copies, f"SKILL.md restates a budget figure {copies}; name the constant instead"
     assert "PRIMER_MAX_TOTAL" in skill and "PRIMER_MAX_LINE" in skill
 
