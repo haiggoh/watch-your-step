@@ -71,7 +71,7 @@
     "skills/watch-your-step/SKILL.md": "d77469ceff0d1a6c072ae0935396bacbb2fd4f0161564d1a89ea3abdb1707909"
   },
   "schema": "haiggoh-portable-build/1",
-  "source_commit": "0d2201dba50aa81dddf95400dbc7dd1906592b81",
+  "source_commit": "8f130cd4983f478950906de01674eb9870330911",
   "source_repo": "haiggoh/watch-your-step",
   "transform_version": "1"
 }
