@@ -1246,6 +1246,41 @@
    "command": "curl -d path=foo https://example.invalid/api"
   },
   {
+   "rule": "zsh/tied-array-clobber",
+   "expect": "flag",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "path+=(~/bin)"
+  },
+  {
+   "rule": "zsh/tied-array-clobber",
+   "expect": "flag",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "export path=foo"
+  },
+  {
+   "rule": "zsh/tied-array-clobber",
+   "expect": "flag",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "module_path=(~/zsh.funcs)"
+  },
+  {
+   "rule": "zsh/tied-array-clobber",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "export mypath=foo; echo $mypath"
+  },
+  {
+   "rule": "zsh/tied-array-clobber",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "echo export path=foo"
+  },
+  {
    "rule": "zsh/var-colon-modifier",
    "expect": "pass",
    "tool": "Bash",
