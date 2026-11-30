@@ -36,7 +36,8 @@ PRIMER_MAX_LINE = 110    # chars per rule's primer / note line
 # 2026-11-25: raised 2900 -> 4000 to absorb the 10 run-5 §C memory primer notes
 # (plan 2026-11-25-memory-plugin-primer Task 1) — same move-bytes-from-index rationale.
 # 2026-11-26: raised 4000 -> 4100 for git/force-push-published (plan 2026-11-26-merge-not-rebase-published-branches)
-PRIMER_MAX_TOTAL = 4100  # chars for all primers + notes together (the injected block's budget)
+# 2026-11-30: raised 4100 -> 4200 for shell/background-rc-tail (obs 0173; the block was at 4097 before it)
+PRIMER_MAX_TOTAL = 4200  # chars for all primers + notes together (the injected block's budget)
 
 
 def test_every_rule_has_a_primer_within_budget():

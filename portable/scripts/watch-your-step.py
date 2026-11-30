@@ -963,6 +963,27 @@ def check_pipe_hides_exit(texts, bare_view, **_):
     return False
 
 
+# The completion notice of a run_in_background Bash call carries the exit code of the command's LAST
+# statement, so `payload > log; echo EXIT:$?` reads "exit code 0" after a failed payload (obs 0173).
+BG_REPORTERS = {"echo", "printf", "tail", "head", "cat", "grep", "egrep", "fgrep", "rg", "wc", "ls",
+                "date", "true", ":", "tee", "sed", "awk", "sort", "uniq", "cut", "jq"}
+BG_NOT_PAYLOAD = BG_REPORTERS | {"cd", "sleep", "export", "unset", "set", "source", ".", "local"}
+
+
+def check_background_rc_tail(texts, bare_view=None, tool_input=None, **_):
+    """run_in_background + a `;`/newline sequence that ends in a reporter after a real payload, with
+    the status never re-raised (`exit $rc`) and no `set -e`: the harness reports the reporter's exit."""
+    if not (tool_input or {}).get("run_in_background"):
+        return False
+    stmts = [s.strip() for s in re.split(r"[;\n]", bare_view or "") if s.strip()]
+    if len(stmts) < 2 or any(re.match(r"set\s+(-[A-Za-z]*e|-o\s+errexit)", s) for s in stmts):
+        return False
+    pieces = lambda s: [p for p in re.split(r"&&|\|\||\|", s) if p.strip()]  # noqa: E731
+    if _cmd_word(pieces(stmts[-1])[-1]) not in BG_REPORTERS:
+        return False
+    return any(w and w not in BG_NOT_PAYLOAD for s in stmts[:-1] for w in map(_cmd_word, pieces(s)))
+
+
 # git subcommands whose <pathspec> arguments are matched against the INDEX (case-sensitively) even
 # on a case-insensitive filesystem: a wrong-case spelling stages a second spelling or reports a
 # false ABSENCE for a tracked file (obs 0071: _playbooks typed as _PLAYBOOKS, twice).
@@ -1325,6 +1346,7 @@ CHECKS = {
     "worktree_add_dirty": check_worktree_add_dirty,
     "ps_argv": check_ps_argv,
     "pipe_hides_exit": check_pipe_hides_exit,
+    "background_rc_tail": check_background_rc_tail,
     "grep_q_mid_pipe": check_grep_q_mid_pipe,
     "pathspec_case": check_pathspec_case,
     "switch_in_primary": check_switch_in_primary,
