@@ -32,6 +32,7 @@ is command substitution: the code span is replaced by the output of running it, 
 | `shell/dollar-digit-in-dquote` | warn | `"$40"`, `"$0"` in quoted prose |
 | `zsh/pipestatus` | warn (zsh) | `${PIPESTATUS[0]}`, which is always empty under zsh |
 | `shell/grep-F-anchor` | warn | `grep -F '^…'`, which can never match |
+| `shell/background-rc-tail` | warn | a `run_in_background` command whose final piece is a reporter after the payload (`payload > log; echo EXIT:$?`, `pytest -q \| tail -6`): the completion notice reports the reporter's exit code, so a failed run reads "exit code 0". Re-raise with `rc=$?; …; exit $rc`; `&&`, `\|\|`, `set -e` and `pipefail` are exempt |
 | `shell/python-shebang-mismatch` | block | `python3 <file>` whose own first line (`#!…`) names a different interpreter — the command cannot succeed as typed and fails with a misleading error from the wrong interpreter |
 | `zsh/unquoted-var-for` | warn (zsh) | `for f in $files`: zsh doesn't word-split it |
 | `git/staged-conflict-markers` | block | a commit or `rebase/merge/cherry-pick --continue` that would record `<<<<<<<` / `>>>>>>>` lines, including files named by a `git add` earlier in the same command |

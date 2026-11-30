@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.13.0] — 2026-11-30
+
+### Added — `shell/background-rc-tail` rule (task-observer observation 0173)
+
+- New rule `shell/background-rc-tail` (warn, every shell): a `run_in_background` Bash call's completion notice carries the exit code of the command's LAST piece, so `payload > log 2>&1; echo EXIT:$?` or `pytest -q | tail -6` reads "exit code 0" after a failed payload. Three instances 2026-11-27..30 (a pytest run, an rtc-ship loop, a local review); one was copied into a durable note as "exited 0". Fires when the final piece is a reporter (echo, printf, tail, grep, …) after a real payload, joined by `;`/newline or a pipe; exempt: foreground calls, a re-raised status (`exit $rc`), `set -e`/`set -euo pipefail`, `pipefail` for pipes, `&&` and `||` before the reporter, cd/sleep-only sequences, `;` inside quotes or comments. Fix text: `payload > log 2>&1; rc=$?; echo EXIT:$rc; exit $rc`.
+- 5 flag + 16 must-not-fire cases. Mutations (drop the background gate, the re-raise/errexit/pipefail exemptions, `||` as masking, cd as a payload, payload by first word only) each go RED. An out-of-family milestone review (GLM 5.3 Flash) found the pipeline gap; the old implementation fails that case.
+- Primer budget 4100 → 4200 (`tests/test_primer.py`, dated): the block was at 4097 before this rule's line.
+
 ## [0.12.2] — 2026-11-30
 
 ### Tests — `zsh/var-colon-modifier` gets a same-shape PASS case for every FIRE case (post-ship QC of 0.12.0)
