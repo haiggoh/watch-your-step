@@ -1167,6 +1167,48 @@
    "tool": "Bash",
    "shell": "bash",
    "command": "git show $M:config/x"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "echo ${p}:h"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "cp ${src}:t /tmp"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "scp f ${host}:tmp/"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "export PYTHONPATH=${X}:src"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "echo ${1}:h"
+  },
+  {
+   "rule": "zsh/var-colon-modifier",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "echo ${M}:gs/a/b/"
   }
  ]
 }
