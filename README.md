@@ -29,6 +29,7 @@ is command substitution: the code span is replaced by the output of running it, 
 | `path/home-typo` | block | an absolute path naming a home directory that is not yours, the way models mistype a user name |
 | `shell/truncate-before-read` | block | `cmd f > f`, and python `open(p,"w").write(open(p).read()…)` |
 | `zsh/equals-word` | block (zsh) | an unquoted word starting with `=` (`echo ====`, `[ a == b ]`) |
+| `zsh/tied-array-clobber` | block (zsh) | `for path in …`, `path=…`, `fpath=(…)`: these names are tied to PATH (`typeset -T`), so the loop or assignment rewrites PATH and every later command exits 127 |
 | `shell/dollar-digit-in-dquote` | warn | `"$40"`, `"$0"` in quoted prose |
 | `zsh/pipestatus` | warn (zsh) | `${PIPESTATUS[0]}`, which is always empty under zsh |
 | `shell/grep-F-anchor` | warn | `grep -F '^…'`, which can never match |

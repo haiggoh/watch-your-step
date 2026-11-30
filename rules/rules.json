@@ -91,6 +91,24 @@
    "incident": "2026-09-30, and again 2026-10-24: a probe's later stages never ran"
   },
   {
+   "id": "zsh/tied-array-clobber",
+   "severity": "block",
+   "tools": [
+    "Bash"
+   ],
+   "shells": [
+    "zsh"
+   ],
+   "context": [
+    "bare"
+   ],
+   "pattern": "\\bfor\\s+(?:path|fpath|cdpath|manpath|module_path)\\s+in\\b|(?:^|[;&|\\n])\\s*(?:path|fpath|cdpath|manpath)=",
+   "message": "in zsh path/fpath/cdpath/manpath/module_path are tied arrays (typeset -T) bound to PATH: a loop over one or an assignment to one rewrites PATH itself, so every later command in the line dies 'command not found' (exit 127) while the clobbering line looks fine.",
+   "fix": "use another name (route, p, f) — never path/fpath/cdpath/manpath/module_path as a loop variable or assignment target",
+   "primer": "In zsh never name a loop variable path/fpath/cdpath/manpath — tied to PATH, it wipes later commands.",
+   "incident": "session 370fc1a5: 'for path in /key/info /v1/key/info; do curl …' wiped PATH, exit 127 on every later command"
+  },
+  {
    "id": "zsh/pipestatus",
    "severity": "warn",
    "tools": [
