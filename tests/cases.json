@@ -1169,6 +1169,83 @@
    "command": "git show $M:config/x"
   },
   {
+   "rule": "zsh/tied-array-clobber",
+   "expect": "flag",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "for path in /key/info /v1/key/info; do curl -s \"$GW$path\"; done"
+  },
+  {
+   "rule": "zsh/tied-array-clobber",
+   "expect": "flag",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "fpath=(~/x); compinit"
+  },
+  {
+   "rule": "zsh/tied-array-clobber",
+   "expect": "flag",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "cd /tmp && path=foo"
+  },
+  {
+   "rule": "zsh/tied-array-clobber",
+   "expect": "flag",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "ls\npath=foo; echo $path"
+  },
+  {
+   "rule": "zsh/tied-array-clobber",
+   "expect": "flag",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "for fpath in a b; do echo $fpath; done"
+  },
+  {
+   "rule": "zsh/tied-array-clobber",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "for route in /key/info /v1/key/info; do curl -s \"$GW$route\"; done"
+  },
+  {
+   "rule": "zsh/tied-array-clobber",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "PATH=/usr/bin:$PATH ls"
+  },
+  {
+   "rule": "zsh/tied-array-clobber",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "echo 'path=1'"
+  },
+  {
+   "rule": "zsh/tied-array-clobber",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "bash",
+   "command": "for path in /key/info /v1/key/info; do curl -s \"$GW$path\"; done"
+  },
+  {
+   "rule": "zsh/tied-array-clobber",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "mypath=foo; for path_x in a b; do echo $mypath $path_x; done"
+  },
+  {
+   "rule": "zsh/tied-array-clobber",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "command": "curl -d path=foo https://example.invalid/api"
+  },
+  {
    "rule": "zsh/var-colon-modifier",
    "expect": "pass",
    "tool": "Bash",
