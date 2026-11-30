@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.14.0] — 2026-11-30
+
+### Added — `zsh/tied-array-clobber` rule (waypoint watch-your-step-block-zsh, incident session 370fc1a5)
+
+- New rule `zsh/tied-array-clobber` (block, zsh): `path`/`fpath`/`cdpath`/`manpath`/`module_path` are tied arrays (`typeset -T`) bound to PATH, so `for path in …` or `path=…` rewrites PATH itself and every later command in the line exits 127 while the clobbering line looks fine. The pattern fires on `\bfor\s+(…)\s+in\b` and on an assignment at line start or after `;`/`&`/`|`/newline. Fix text names a safe variable (route, p, f).
+- 5 flag + 5 pass cases: the 370fc1a5 incident line, `fpath=(~/x); compinit`, `cd /tmp && path=foo`, a multiline `path=foo` assignment, `for fpath in a b`; controls `for route in …`, `PATH=/usr/bin:$PATH ls`, `echo 'path=1'`, the incident line under bash, `mypath=foo; for path_x in …`, `curl -d path=foo …`. Mutation (drop `fpath` from the regex) turns the 2 fpath cases RED; the per-rule neutralisation test covers every flag case.
+- Primer budget 4200 → 4300 (`tests/test_primer.py`, dated): the block was at 4161 before this rule's line; the zsh-only rule count pin went 6 → 7.
+
 ## [0.13.0] — 2026-11-30
 
 ### Added — `shell/background-rc-tail` rule (task-observer observation 0173)
