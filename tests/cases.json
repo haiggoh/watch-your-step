@@ -1325,6 +1325,78 @@
     "command": "echo \"a; b; c\"",
     "run_in_background": true
    }
+  },
+  {
+   "rule": "shell/background-rc-tail",
+   "expect": "flag",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "pytest -q | tail -6",
+    "run_in_background": true
+   }
+  },
+  {
+   "rule": "shell/background-rc-tail",
+   "expect": "pass",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "set -o pipefail; pytest -q | tail -6",
+    "run_in_background": true
+   }
+  },
+  {
+   "rule": "shell/background-rc-tail",
+   "expect": "pass",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "set -euo pipefail; pytest -q > l 2>&1; echo done",
+    "run_in_background": true
+   }
+  },
+  {
+   "rule": "shell/background-rc-tail",
+   "expect": "pass",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "cd sub; echo done",
+    "run_in_background": true
+   }
+  },
+  {
+   "rule": "shell/background-rc-tail",
+   "expect": "pass",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "echo done",
+    "run_in_background": true
+   }
+  },
+  {
+   "rule": "shell/background-rc-tail",
+   "expect": "pass",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "pytest -q > l 2>&1\n# echo EXIT:$?",
+    "run_in_background": true
+   }
+  },
+  {
+   "rule": "shell/background-rc-tail",
+   "expect": "pass",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "pytest > l 2>&1 # nightly; echo hi",
+    "run_in_background": true
+   }
+  },
+  {
+   "rule": "shell/background-rc-tail",
+   "expect": "pass",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "pytest -q > l 2>&1 || echo FAILED",
+    "run_in_background": true
+   }
   }
  ]
 }

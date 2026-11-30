@@ -971,17 +971,26 @@ BG_NOT_PAYLOAD = BG_REPORTERS | {"cd", "sleep", "export", "unset", "set", "sourc
 
 
 def check_background_rc_tail(texts, bare_view=None, tool_input=None, **_):
-    """run_in_background + a `;`/newline sequence that ends in a reporter after a real payload, with
-    the status never re-raised (`exit $rc`) and no `set -e`: the harness reports the reporter's exit."""
+    """run_in_background + a command whose final piece is a reporter after a real payload, joined by
+    `;`/newline or a pipe (`payload | tail`, unless pipefail): the harness reports the reporter's exit.
+    `X && reporter` and `X || reporter` are exempt (the first propagates, the second is a choice), as
+    are `set -e` and a re-raised status (`exit $rc` is not a reporter)."""
     if not (tool_input or {}).get("run_in_background"):
         return False
-    stmts = [s.strip() for s in re.split(r"[;\n]", bare_view or "") if s.strip()]
-    if len(stmts) < 2 or any(re.match(r"set\s+(-[A-Za-z]*e|-o\s+errexit)", s) for s in stmts):
+    view = bare_view or ""
+    if re.search(r"\bset\s+(-[A-Za-z]*e|-o\s+errexit)", view):
         return False
-    pieces = lambda s: [p for p in re.split(r"&&|\|\||\|", s) if p.strip()]  # noqa: E731
-    if _cmd_word(pieces(stmts[-1])[-1]) not in BG_REPORTERS:
+    stmts = [s.strip() for s in re.split(r"[;\n]", view) if s.strip()]
+    if not stmts:
         return False
-    return any(w and w not in BG_NOT_PAYLOAD for s in stmts[:-1] for w in map(_cmd_word, pieces(s)))
+    last = [p.strip() for p in re.split(r"(&&|\|\||\|)", stmts[-1])]   # [cmd, sep, cmd, ...]
+    if _cmd_word(last[-1]) not in BG_REPORTERS:
+        return False
+    sep = last[-2] if len(last) > 1 else ";"
+    if sep in ("&&", "||") or (sep == "|" and re.search(r"\bset\s+-[A-Za-z]*o\s+pipefail\b", view)):
+        return False
+    earlier = [p for s in stmts[:-1] for p in re.split(r"&&|\|\||\|", s)] + last[:-1:2]
+    return any(w and w not in BG_NOT_PAYLOAD for w in map(_cmd_word, earlier))
 
 
 # git subcommands whose <pathspec> arguments are matched against the INDEX (case-sensitively) even
