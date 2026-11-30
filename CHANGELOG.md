@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.12.1] — 2026-11-30
+
+- fix: primer drops the refused zsh (f) flag advice
+
+  The `zsh/word-split` rule no longer recommends the `${(f)…}` parameter-flag form:
+  the harness removal-safety check refuses commands containing it ("can't be sure it
+  read this command the way the shell will") — probed twice 2026-11-30, the (f) form
+  refused both times while `${=…}` and while-read ran. The primer now offers
+  `${=files}` or a while-read loop; the fix field keeps the warning against the
+  refused form without the literal. New test
+  `test_no_rule_text_recommends_the_refused_zsh_f_flag` pins the literal out of all
+  rule text. Full suite 477 passed; portable/ rebuilt.
+
 ## [0.12.0] — 2026-11-29
 
 ### Added — `zsh/var-colon-modifier` rule (waypoint watch-your-step-zsh-var)

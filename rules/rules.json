@@ -156,8 +156,8 @@
    ],
    "pattern": "\\bfor\\s+\\w+\\s+in\\s+\\$\\w+",
    "message": "zsh does NOT word-split an unquoted $var, so `for f in $files` runs ONCE with the whole list as one argument.",
-   "fix": "use ${=files} or an array (files=(...); for f in $files), or read lines with ${(f)files}",
-   "primer": "zsh does not word-split $var: for f in $files runs once; use ${(f)files} or ${=files}.",
+   "fix": "use ${=files} or an array (files=(...); for f in $files), or read lines with printf '%s\\n' \"$files\" | while IFS= read -r f — never the (f) parameter flag, the harness parser refuses it",
+   "primer": "zsh does not word-split $var: for f in $files runs once; use ${=files} or while-read.",
    "incident": "2026-10-16, free-agents release: a loop processed one 'file'"
   },
   {

@@ -54,6 +54,19 @@ def test_every_rule_has_a_primer_within_budget():
     assert total <= PRIMER_MAX_TOTAL, f"primers total {total} chars (budget {PRIMER_MAX_TOTAL})"
 
 
+def test_no_rule_text_recommends_the_refused_zsh_f_flag():
+    # 2026-11-30 (observation 0180; probes P1/P4 refused twice, P0/P2/P3 ran twice): the
+    # harness removal-safety check refuses commands containing the zsh ${(f)…} flag form,
+    # so no rule text (primer/note/fix/message) may recommend it.
+    bad = "${(f)"
+    for rule in RULES:
+        for field in ("primer", "note", "fix", "message"):
+            text = rule.get(field, "")
+            assert bad not in text, rule["id"] + ": " + field + " recommends the refused form: " + repr(text)
+    for note in NOTES:
+        assert bad not in note, "primer_note recommends the refused form: " + repr(note)
+
+
 def test_skill_md_does_not_restate_the_primer_budget():
     # The budgets live above; a copied figure in the skill drifted once (2,400 vs 4100), so the
     # skill must point at the constants by name and carry no "<number> chars" of its own.
