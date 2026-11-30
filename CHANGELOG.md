@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.2] — 2026-11-30
+
+### Tests — `zsh/var-colon-modifier` gets a same-shape PASS case for every FIRE case (post-ship QC of 0.12.0)
+
+- An out-of-family QC review found only 2 of the 8 FIRE cases had a matching fix-shape PASS case. Added the `${name}:…` form for `echo $p:h`, `cp $src:t /tmp`, `scp f $host:tmp/`, `export PYTHONPATH=$X:src`, `echo $1:h` and `echo $M:gs/a/b/`, so each FIRE case now has a silent counterpart a reader can check side by side.
+- Mutation: adding the braced `${name}:` form to the rule's regex turns 6 PASS cases RED. The review's `:P` finding was rebutted by a real zsh 5.9 probe: `$M:P` prints the absolute path, like `:a`/`:A`. No runtime change.
+
 ## [0.12.1] — 2026-11-30
 
 - fix: primer drops the refused zsh (f) flag advice
