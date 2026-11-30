@@ -7,6 +7,10 @@
 - An out-of-family QC review found only 2 of the 8 FIRE cases had a matching fix-shape PASS case. Added the `${name}:…` form for `echo $p:h`, `cp $src:t /tmp`, `scp f $host:tmp/`, `export PYTHONPATH=$X:src`, `echo $1:h` and `echo $M:gs/a/b/`, so each FIRE case now has a silent counterpart a reader can check side by side.
 - Mutation: adding the braced `${name}:` form to the rule's regex turns 6 PASS cases RED. The review's `:P` finding was rebutted by a real zsh 5.9 probe: `$M:P` prints the absolute path, like `:a`/`:A`. No runtime change.
 
+### Tests — the git-guard overhead test no longer measures machine speed
+
+- `test_e2e_overhead_per_transaction_is_small` asserted a branch creation takes < 0.5 s TOTAL with the guard installed. On 2026-11-30 it failed on an unchanged tree while an endpoint scanner taxed every process spawn (guard added 0.44–0.72 s; traced: only shells ran, never python). It now asserts, relative to the same run: (1) a branch creation never starts python (a logging `python3` shim first on PATH, with a planted positive: a deletion must reach it); (2) the guard's own cost stays below git's hook mechanism cost (a no-op hook on the same event) + 0.05 s, measured interleaved. Mutations: python on every creation → RED on (1); `sleep 0.1` per hook run → RED on (2).
+
 ## [0.12.1] — 2026-11-30
 
 - fix: primer drops the refused zsh (f) flag advice
