@@ -483,6 +483,22 @@
    "incident": "obs 0062 (3x, incl. 2026-10-30) + obs 0097 (2026-11-07): a backgrounded `pytest | tail -6` notification said exit 0 while 8 tests had failed."
   },
   {
+   "id": "shell/background-rc-tail",
+   "severity": "warn",
+   "tools": [
+    "Bash"
+   ],
+   "shells": [],
+   "context": [
+    "raw"
+   ],
+   "check": "background_rc_tail",
+   "message": "a run_in_background command reports the exit code of its LAST statement: `payload > log 2>&1; echo EXIT:$?` makes the completion notice say 'exit code 0' even when the payload failed, and that notice is what other readers (and durable notes) take at face value.",
+   "fix": "re-raise the payload's status: `payload > log 2>&1; rc=$?; echo EXIT:$rc; exit $rc` (or make the payload the last statement)",
+   "primer": "Background task exit = its LAST statement's; end with `exit $rc`.",
+   "incident": "obs 0173: 3 instances 2026-11-27..30 — a pytest run, an rtc-ship loop and a local review all failed while the notice said exit code 0"
+  },
+  {
    "id": "git/pathspec-case",
    "severity": "warn",
    "stateful": true,

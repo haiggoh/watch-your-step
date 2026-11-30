@@ -461,13 +461,39 @@ def test_e2e_pre_push_allows_deleting_a_merged_remote_branch(live):
     assert g(live, "push", "-q", "origin", "--delete", "merged").returncode == 0
 
 
-def test_e2e_overhead_per_transaction_is_small(live):
+def test_e2e_overhead_per_transaction_is_small(live, tmp_path):
+    """A branch CREATION never starts python, and the guard costs no more than git's hook mechanism
+    itself. An absolute 0.5 s/branch bound failed on an unchanged tree while an endpoint scanner
+    taxed every process spawn (2026-11-30: 0.44-0.72 s added; traced, only shells ran). Both checks
+    are relative to this run, so they hold at any machine speed."""
+    import os
+    import shutil
     import time
-    t = time.monotonic()
-    for i in range(10):
-        g(live, "branch", f"t{i}")
-    per = (time.monotonic() - t) / 10
-    assert per < 0.5, f"{per:.3f}s per branch creation with the guard installed"
+    log = tmp_path / "python3.log"
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    (fake / "python3").write_text(f'#!/bin/sh\necho "$@" >> "{log}"\nexec "{shutil.which("python3")}" "$@"\n')
+    (fake / "python3").chmod(0o755)
+    env = {"PATH": f"{fake}{os.pathsep}{os.environ['PATH']}"}
+    off_c = ["-c", "hook.wys-branch-guard.enabled=false"]
+    noop_c = off_c + ["-c", "hook.noop.event=reference-transaction", "-c", "hook.noop.command=true"]
+
+    def timed(pre, name):
+        t = time.monotonic()
+        g(live, *pre, "branch", name, env_extra=env)
+        return time.monotonic() - t
+
+    off = noop = on = 0.0
+    for i in range(8):  # interleaved: all three sides see the same load
+        off += timed(off_c, f"o{i}")
+        noop += timed(noop_c, f"n{i}")
+        on += timed([], f"g{i}")
+    assert exists(live, "o7") and exists(live, "n7") and exists(live, "g7")
+    assert not log.exists(), f"a branch creation started python: {log.read_text()}"
+    mech, own = (noop - off) / 8, (on - noop) / 8
+    assert own < mech + 0.05, f"guard's own {own:.3f}s per creation > hook mechanism {mech:.3f}s + 0.05"
+    g(live, "branch", "-D", "lonely", env_extra=env)  # planted positive: a deletion DOES reach python
+    assert log.exists() and exists(live, "lonely")
 
 
 def test_e2e_rename_of_a_branch_nothing_else_holds_passes(live):

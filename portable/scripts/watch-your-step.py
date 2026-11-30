@@ -963,6 +963,36 @@ def check_pipe_hides_exit(texts, bare_view, **_):
     return False
 
 
+# The completion notice of a run_in_background Bash call carries the exit code of the command's LAST
+# statement, so `payload > log; echo EXIT:$?` reads "exit code 0" after a failed payload (obs 0173).
+BG_REPORTERS = {"echo", "printf", "tail", "head", "cat", "grep", "egrep", "fgrep", "rg", "wc", "ls",
+                "date", "true", ":", "tee", "sed", "awk", "sort", "uniq", "cut", "jq"}
+BG_NOT_PAYLOAD = BG_REPORTERS | {"cd", "sleep", "export", "unset", "set", "source", ".", "local"}
+
+
+def check_background_rc_tail(texts, bare_view=None, tool_input=None, **_):
+    """run_in_background + a command whose final piece is a reporter after a real payload, joined by
+    `;`/newline or a pipe (`payload | tail`, unless pipefail): the harness reports the reporter's exit.
+    `X && reporter` and `X || reporter` are exempt (the first propagates, the second is a choice), as
+    are `set -e` and a re-raised status (`exit $rc` is not a reporter)."""
+    if not (tool_input or {}).get("run_in_background"):
+        return False
+    view = bare_view or ""
+    if re.search(r"\bset\s+(-[A-Za-z]*e|-o\s+errexit)", view):
+        return False
+    stmts = [s.strip() for s in re.split(r"[;\n]", view) if s.strip()]
+    if not stmts:
+        return False
+    last = [p.strip() for p in re.split(r"(&&|\|\||\|)", stmts[-1])]   # [cmd, sep, cmd, ...]
+    if _cmd_word(last[-1]) not in BG_REPORTERS:
+        return False
+    sep = last[-2] if len(last) > 1 else ";"
+    if sep in ("&&", "||") or (sep == "|" and re.search(r"\bset\s+-[A-Za-z]*o\s+pipefail\b", view)):
+        return False
+    earlier = [p for s in stmts[:-1] for p in re.split(r"&&|\|\||\|", s)] + last[:-1:2]
+    return any(w and w not in BG_NOT_PAYLOAD for w in map(_cmd_word, earlier))
+
+
 # git subcommands whose <pathspec> arguments are matched against the INDEX (case-sensitively) even
 # on a case-insensitive filesystem: a wrong-case spelling stages a second spelling or reports a
 # false ABSENCE for a tracked file (obs 0071: _playbooks typed as _PLAYBOOKS, twice).
@@ -1325,6 +1355,7 @@ CHECKS = {
     "worktree_add_dirty": check_worktree_add_dirty,
     "ps_argv": check_ps_argv,
     "pipe_hides_exit": check_pipe_hides_exit,
+    "background_rc_tail": check_background_rc_tail,
     "grep_q_mid_pipe": check_grep_q_mid_pipe,
     "pathspec_case": check_pathspec_case,
     "switch_in_primary": check_switch_in_primary,
