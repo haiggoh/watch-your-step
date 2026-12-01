@@ -232,6 +232,23 @@
    "incident": "2026-10-20, a find A /tmp/la-* probe was killed by its glob and the empty output nearly read as 'no logs exist'"
   },
   {
+   "id": "shell/dash-glob-as-options",
+   "severity": "block",
+   "stateful": true,
+   "tools": [
+    "Bash"
+   ],
+   "shells": [],
+   "context": [
+    "raw"
+   ],
+   "check": "dash_glob",
+   "message": "a bare glob here expands to a path that STARTS WITH '-', so the command parses it as an option and reads nothing — with 2>/dev/null the empty result looks exactly like 'no match' (every ~/.claude/projects folder is named -Users-…).",
+   "fix": "prefix the glob with ./ (grep -l PAT ./*/*.jsonl), put -- before it, or let find expand it: find . -maxdepth 2 -name '*.jsonl' -exec grep -l PAT {} +",
+   "primer": "Glob hits named -x are flags; use ./*",
+   "incident": "2026-11-24 and 2026-12-01: grep -l PAT */*.jsonl in ~/.claude/projects returned zero hits twice; 2>/dev/null hid the option errors and the empty result read as 'no match'"
+  },
+  {
    "id": "git/worktree-add-dirty",
    "severity": "warn",
    "stateful": true,

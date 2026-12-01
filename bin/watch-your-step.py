@@ -826,6 +826,42 @@ def check_unmatched_glob(texts, bare_view, cwd=None, **_):
     return False
 
 
+# ---- stateful check: a glob whose matches start with '-' hands the command options ----
+
+STAGE_SEP = re.compile(r"&&|\|\||;|\n|\|")    # a `--` ends option parsing for its own stage only
+END_OF_OPTIONS = re.compile(r"(^|\s)--(\s|$)")
+
+
+def check_dash_glob(texts, bare_view, cwd=None, **_):
+    """A detail string when a bare relative glob expands to a word starting with '-': the command
+    parses it as a flag and reads nothing (~/.claude/projects folders are all named -Users-…),
+    and with 2>/dev/null the zero-hit result looks exactly like 'no match'."""
+    if not bare_view or ("*" not in bare_view and "?" not in bare_view):
+        return False
+    view = re.sub(r"\[\[.*?\]\]", " ", bare_view, flags=re.S)  # a [[ ]] pattern matches a string
+    view = re.sub(r"\bcase\b.*?\besac\b", " ", view, flags=re.S)
+    view = BRACE_WORD.sub(" ", view)
+    for m in GLOB_WORD.finditer(view):
+        word = m.group(0)
+        if ("*" not in word and "?" not in word) or re.search(r"[$Q`]", word):
+            continue  # a quoted span or a variable makes the expansion unknowable
+        if word.startswith(("/", "~", ".", "-")):
+            continue  # ./x, /abs, ~/x cannot expand to a leading '-'; -x is already an option
+        prefix = view[: m.start()]
+        if END_OF_OPTIONS.search(STAGE_SEP.split(prefix)[-1]):
+            continue
+        if _earlier_statements_may_write(prefix):
+            continue
+        d = resolve_dir(prefix, None, cwd)
+        if d is None:
+            continue
+        dash = sorted(os.path.relpath(p, d) for p in glob.glob(os.path.join(d, word))
+                      if os.path.relpath(p, d).startswith("-"))
+        if dash:
+            return f"(`{word}` expands to `{dash[0]}`{' and more' if len(dash) > 1 else ''})"
+    return False
+
+
 # ---- new rules (0.4.0): dirty worktrees, argv leaks, stashes that skip untracked ----
 
 WORKTREE_ADD = re.compile(r"\bgit(\s+-C\s+(\S+))?\s+worktree\s+add\b")
@@ -1352,6 +1388,7 @@ CHECKS = {
     "staged_conflict_markers": check_staged_conflict_markers,
     "worktree_remove_ignored": check_worktree_remove_ignored,
     "unmatched_glob": check_unmatched_glob,
+    "dash_glob": check_dash_glob,
     "worktree_add_dirty": check_worktree_add_dirty,
     "ps_argv": check_ps_argv,
     "pipe_hides_exit": check_pipe_hides_exit,
