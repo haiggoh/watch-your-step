@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.15.0] — 2026-12-01
+
+### Added — `shell/dash-glob-as-options` (block)
+- A bare relative glob whose matches START WITH `-` is now blocked: the command parses each
+  match as an option and reads nothing. Every `~/.claude/projects` folder is named `-Users-…`,
+  so `grep -l PAT */*.jsonl` there examined no file, and with `2>/dev/null` the zero-hit result
+  read as "no match" (hit 2026-11-24 and again 2026-12-01).
+- Stateful: the glob is expanded where the command runs (its own `cd` included), and the block
+  names the first `-` match. Not flagged: `./*/…`, absolute and `~/` globs, quoted or variable
+  words, a `--` earlier in the same pipeline stage. Fix offered: `./*/*.jsonl`, `--`, or
+  `find . -maxdepth 2 -name '*.jsonl' -exec grep -l PAT {} +`.
+
 ## [0.14.0] — 2026-11-30
 
 ### Added — `zsh/tied-array-clobber` rule (waypoint watch-your-step-block-zsh, incident session 370fc1a5)
