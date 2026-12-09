@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.16.0] — 2026-12-09 — git/worktree-add-env-dirs: a new worktree has no .venv/node_modules
+
+### Added — `git/worktree-add-env-dirs` (warn)
+- `git worktree add` checks out tracked files only, so the source checkout's gitignored
+  environments (`.venv/`, `venv/`, `node_modules/`) never reach the new tree. Its first test run
+  then fails, or falls back to the system interpreter, in a way that reads like a code
+  regression: 20 failures on 2026-12-03 and 39 on 2026-12-08 (motion-pipeline worktrees), the
+  second time "fixed" with a symlink to a sibling's copy that could have been stale.
+- A warning, not a block: adding a worktree is legitimate. Stateful: it follows `cd` and `-C`
+  the way `git/worktree-add-dirty` does, and names only env dirs that exist AND are ignored (an
+  unignored one is untracked, which `git/worktree-add-dirty` already reports). Fix offered:
+  bootstrap from the new tree's own lockfile (`uv venv` + install, `npm ci`); if you symlink,
+  compare each package version with the lockfile first.
+- 5 tests: both dirs named, silent without them, an unignored dir left to the dirty rule, `-C`
+  followed, and a mutation case (the check, not the pattern, is what fires).
+- The primer budget (all primers together, injected at every session start) rises from 4300 to
+  4400 characters for the new rule's primer; it was full at 4298.
+
 ## [0.15.0] — 2026-12-01
 
 ### Added — `shell/dash-glob-as-options` (block)
