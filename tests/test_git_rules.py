@@ -14,7 +14,8 @@ spec.loader.exec_module(wys)
 RULES = json.loads((ROOT / "rules" / "rules.json").read_text())["rules"]
 TESTED = {"git/staged-conflict-markers", "git/worktree-remove-ignored", "git/worktree-add-dirty",
           "git/stash-untracked", "git/branch-delete-unrecoverable", "git/discards-uncommitted",
-          "git/pathspec-case", "git/switch-in-primary", "git/force-push-published"}
+          "git/pathspec-case", "git/switch-in-primary", "git/force-push-published",
+          "git/worktree-add-env-dirs"}
 TESTED_ELSEWHERE = {"zsh/unmatched-glob",            # proven in tests/test_unmatched_glob.py
                     "tool/edit-anchor-mid-indent",   # proven in tests/test_tool_rules.py
                     "shell/python-shebang-mismatch", # proven in tests/test_shebang_rule.py
@@ -969,3 +970,46 @@ def test_force_delete_flag_is_not_judged_as_a_force_update(origin_repo):
     # the delete rule owns --delete/-d pushes, even with --force present
     _amend_topic(origin_repo)
     assert not fired("git push --force origin --delete topic", origin_repo, RULE_FP)
+
+
+# ---- git/worktree-add-env-dirs (0.15.1, obs 0203): a new worktree has none of the source's
+# GITIGNORED env dirs (.venv/, node_modules/), so its first test run fails or falls back to the
+# system interpreter, a red suite that reads like a code regression (2026-12-03, 2026-12-08).
+def _env_repo(repo, *dirs, ignore=True):
+    if ignore:
+        (repo / ".gitignore").write_text("".join(f"{d}/\n" for d in dirs))
+        sh(repo, "add", ".gitignore")
+        sh(repo, "commit", "-q", "-m", "ignore env dirs")
+    for d in dirs:
+        (repo / d).mkdir()
+        (repo / d / "marker").write_text("x\n")
+    return repo
+
+
+def test_worktree_add_names_the_ignored_env_dirs_the_new_tree_lacks(repo):
+    _env_repo(repo, ".venv", "node_modules")
+    hits = wys.evaluate("Bash", {"command": "git worktree add ../wt-env -b feature"}, shell="zsh",
+                        user="t", rules=RULES, cwd=str(repo))
+    h = next(h for h in hits if h["id"] == "git/worktree-add-env-dirs")
+    text = wys.render([h])
+    assert ".venv" in text and "node_modules" in text, text
+
+
+def test_worktree_add_without_env_dirs_is_silent(repo):
+    assert not fired("git worktree add ../wt-env2 -b feature", repo, "git/worktree-add-env-dirs")
+
+
+def test_an_env_dir_that_is_not_ignored_is_left_to_the_dirty_rule(repo):
+    _env_repo(repo, ".venv", ignore=False)   # untracked, not ignored: worktree-add-dirty reports it
+    assert not fired("git worktree add ../wt-env3 -b feature", repo, "git/worktree-add-env-dirs")
+
+
+def test_worktree_add_env_dirs_follows_dash_C(repo, tmp_path):
+    _env_repo(repo, "node_modules")
+    assert fired(f"git -C {repo} worktree add ../wt-env4 -b feature", tmp_path, "git/worktree-add-env-dirs")
+
+
+def test_mutation_the_env_dir_check_is_what_fires(repo, monkeypatch):
+    _env_repo(repo, ".venv")
+    monkeypatch.setitem(wys.CHECKS, "worktree_add_env_dirs", lambda *a, **k: False)
+    assert not fired("git worktree add ../wt-env5 -b feature", repo, "git/worktree-add-env-dirs")

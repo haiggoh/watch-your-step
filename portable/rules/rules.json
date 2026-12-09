@@ -266,6 +266,23 @@
    "incident": "2026-10-25, playbook-rules plan: the coverage grep found no hook guarding worktree-dirty while the standard workflow assumes clean sources"
   },
   {
+   "id": "git/worktree-add-env-dirs",
+   "severity": "warn",
+   "stateful": true,
+   "tools": [
+    "Bash"
+   ],
+   "shells": [],
+   "context": [
+    "raw"
+   ],
+   "check": "worktree_add_env_dirs",
+   "message": "git worktree add checks out tracked files only: the source checkout's gitignored environments (.venv/, node_modules/) are not copied, so the new tree's first test run fails or falls back to the system interpreter, a red suite that reads like a code regression.",
+   "fix": "bootstrap them in the new tree from its own lockfile before the first test run (e.g. uv venv + install, npm ci); a symlink to the source's copy may be stale, so if you symlink, compare each package version with the lockfile first",
+   "primer": "A new worktree lacks .venv/node_modules; bootstrap from its lockfile before the first test run.",
+   "incident": "2026-12-03 and 2026-12-08 (obs 0203), motion-pipeline: a fresh worktree's suite went red on setup, 20 then 39 failures that were environment, not code"
+  },
+  {
    "id": "secrets/ps-argv",
    "severity": "warn",
    "tools": [

@@ -898,6 +898,26 @@ def check_worktree_add_dirty(texts, bare_view, cwd=None, **_):
     return False
 
 
+# per-checkout environments a worktree never inherits (tracked files only are checked out)
+ENV_DIRS = (".venv", "venv", "node_modules")
+
+
+def check_worktree_add_env_dirs(texts, bare_view, cwd=None, **_):
+    """`git worktree add` from a checkout whose gitignored env dirs (.venv/, node_modules/) exist:
+    the new tree has none of them, so its first test run fails or falls back to the system
+    interpreter, a red suite that reads like a code regression (obs 0203: 2026-12-03, 2026-12-08)."""
+    for m in WORKTREE_ADD.finditer(bare_view):
+        d = resolve_dir(bare_view[: m.start()], m.group(2), cwd)
+        if not d:
+            continue
+        # only IGNORED ones: an unignored env dir is untracked, and worktree-add-dirty names it
+        found = [e for e in ENV_DIRS if os.path.isdir(os.path.join(d, e))
+                 and git(["check-ignore", "-q", e], d, timeout=10) is not None]
+        if found:
+            return f"the new worktree will have none of: {', '.join(e + '/' for e in found)}."
+    return False
+
+
 PS_WRAPPERS = {"sudo", "env", "nohup", "command", "exec", "time", "nice", "stdbuf", "setsid", "xargs"}
 PS_ARGV_AUX = re.compile(r"^-{0,2}(?:aux|ax)(?:ww)?$")
 PS_ARGV_O_SPEC = re.compile(r"(?:^|,)(?:args|command|cmd)(?:=|$)")
@@ -1390,6 +1410,7 @@ CHECKS = {
     "unmatched_glob": check_unmatched_glob,
     "dash_glob": check_dash_glob,
     "worktree_add_dirty": check_worktree_add_dirty,
+    "worktree_add_env_dirs": check_worktree_add_env_dirs,
     "ps_argv": check_ps_argv,
     "pipe_hides_exit": check_pipe_hides_exit,
     "background_rc_tail": check_background_rc_tail,
