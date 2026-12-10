@@ -38,8 +38,9 @@ PRIMER_MAX_LINE = 110    # chars per rule's primer / note line
 # 2026-11-26: raised 4000 -> 4100 for git/force-push-published (plan 2026-11-26-merge-not-rebase-published-branches)
 # 2026-11-30: raised 4100 -> 4200 for shell/background-rc-tail (obs 0173; the block was at 4097 before it)
 # 2026-11-30: raised 4200 -> 4300 for zsh/tied-array-clobber (session 370fc1a5; the block was at 4161 before it)
-PRIMER_MAX_TOTAL = 4400  # chars for all primers + notes together (the injected block's budget;
-#                          4300 -> 4400 by user decision 2026-12-09 for git/worktree-add-env-dirs)
+PRIMER_MAX_TOTAL = 5100  # chars for all primers + notes together (the injected block's budget;
+#                          4300 -> 4400 by user decision 2026-12-09 for git/worktree-add-env-dirs;
+#                          4400 -> 5100 on 2026-12-10 for the obs 0196/0230/0236 primer notes + 3 new rules)
 
 
 def test_every_rule_has_a_primer_within_budget():

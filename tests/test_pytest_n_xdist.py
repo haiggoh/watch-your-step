@@ -65,6 +65,15 @@ def test_flags_a_later_chain_link(tmp_path):
     assert fired(tmp_path, f"cd {tmp_path} && {py} -m pytest -n 2 > /tmp/x.log 2>&1")
 
 
+def test_install_earlier_in_same_command_is_not_blocked(tmp_path):
+    # obs 0200: the pre-run probe cannot see an install earlier in the SAME command —
+    # blocking it would block the fix the rule itself recommends
+    py = stub(tmp_path, has_xdist=False)
+    cmd = f"uv pip install --python {py} pytest-xdist && {py} -m pytest -n auto tests"
+    assert not blocked(tmp_path, cmd)
+    assert not fired(tmp_path, cmd)
+
+
 def test_resolves_a_bare_interpreter_name_through_path(tmp_path, monkeypatch):
     stub(tmp_path, has_xdist=False)
     monkeypatch.setenv("PATH", str(tmp_path / "bin") + os.pathsep + os.environ.get("PATH", ""))

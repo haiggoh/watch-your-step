@@ -365,7 +365,7 @@
    ],
    "check": "branch_delete_unrecoverable",
    "message": "this branch deletion would leave its commits reachable from no other ref: `git branch -D` overrides git's own unmerged-branch refusal, and `git push --delete` refuses only the branch the remote's HEAD points at — which stops applying the moment origin/HEAD points elsewhere.",
-   "fix": "check first:  git branch -a --contains <branch>  and  git merge-base --is-ancestor <branch> origin/<default>  — if nothing else lists it, merge it or push it somewhere before deleting",
+   "fix": "check first:  git branch -a --contains <branch>  and  git merge-base --is-ancestor <branch> origin/<default>  — if nothing else lists it, merge it or push it somewhere before deleting. This check runs BEFORE the command, so a merge earlier in the same && chain does NOT count (obs 0239): send the delete as its own call after merge-base --is-ancestor. Lowercase -d is git's own refusal (HEAD/upstream), not origin's — the origin/HEAD-mismatch protection above still applies to -D.",
    "primer": "Before branch -D or push --delete: git branch -a --contains + merge-base --is-ancestor.",
    "incident": "2026-10-27, porting run-to-completion's ship cleanup: a repo whose config names a default branch origin/HEAD does not point at (echoprism ships master) has no protection at all"
   },
@@ -414,7 +414,7 @@
     "raw"
    ],
    "check": "read_pages_non_pdf",
-   "message": "Read's `pages` parameter applies only to PDFs: on a text file it is silently ignored and the call returns the file from line 1 again, with no error — a re-read that looks like a fresh one.",
+   "message": "Read's `pages` parameter applies only to PDFs: on a text file it is silently ignored and the call returns the file from line 1 again, with no error — a re-read that looks like a fresh one. Use `offset=` (1-based start line), not `pages=`, for text files (obs 0205).",
    "fix": "page a text file with  offset=<1-based start line>  limit=<number of lines>",
    "primer": "Read pages= is PDF-only; page text files with offset= and limit= instead.",
    "incident": "2026-10-25, echoprism Phase 5: a .tsx was read with pages 1/2/3 six times in one turn, each returning lines 1-55 again while reporting success; a memory describing the trap was loaded throughout."
@@ -514,7 +514,7 @@
    ],
    "check": "pytest_n_without_xdist",
    "message": "this interpreter's pytest has no pytest-xdist (probed: `import xdist` fails), so `-n` / `--numprocesses` is an unrecognized argument: pytest exits 4 (usage error) before collecting a single test — and a 4 read off a log or pipeline looks like a test verdict.",
-   "fix": "run the pytest that HAS xdist (often the PATH `pytest`, e.g. a pipx venv: `pytest -n auto …`), install pytest-xdist into this interpreter, or drop -n for a serial run",
+   "fix": "run the pytest that HAS xdist (often the PATH `pytest`, e.g. a pipx venv: `pytest -n auto …`), install pytest-xdist into this interpreter, or drop -n for a serial run — if the install is in the SAME command, split it into its own call (the probe runs before the command, obs 0200)",
    "primer": "python3 -m pytest -n w/o xdist exits 4 (usage); use the PATH pytest.",
    "incident": "2026-11-25, twice in one day (a get-haiggoh gate and a free-agents py3.9 run): `python3 -m pytest … -n` exited 4 and was misread as a test result, although memory machine-migration-restore already recorded the trap."
   },
@@ -615,6 +615,54 @@
    "primer": "The shell tool is 'Bash' (capital B), never 'bash' — on 'No such tool available: bash' retry once with 'Bash'.",
    "incident": "2026-11-03 free lane; still recurring 2026-11-19",
    "pattern": "^bash$"
+  },
+  {
+   "id": "shell/presence-check-silent-negative",
+   "severity": "warn",
+   "tools": [
+    "Bash"
+   ],
+   "shells": [],
+   "context": [
+    "raw"
+   ],
+   "check": "presence_check_silent",
+   "message": "command -v X >/dev/null && X … with no || anywhere prints nothing both when X is absent and when X is clean — 'unavailable' and 'nothing to report' collapse into the same silence (measured: a shellcheck run was reported 'not installed' while 0.11.0 was on PATH).",
+   "fix": "print the negative before the run: command -v X || echo \"X: NOT INSTALLED\"; and after it: ; echo EXIT:$? — absent, clean and failing become three different outputs",
+   "primer": "command -v X >/dev/null && X… is silent for absent AND clean — add || echo missing + ; echo EXIT:$? (obs 0179)",
+   "incident": "2026-11-29, cost-tracker 0.26.0 ship: shellcheck reported not-installed while present (obs 0179)"
+  },
+  {
+   "id": "shell/test-run-then-commit-untested",
+   "severity": "block",
+   "tools": [
+    "Bash"
+   ],
+   "shells": [],
+   "context": [
+    "raw"
+   ],
+   "pattern": "(?is)^(?!.*-eq\\s*0\\s*\\]).*(?:pytest|npm test|go test|cargo test|make test)\\b.*?[;&]\\s*git\\s+(?:add|commit|push)\\b",
+   "message": "a test run followed by git add/commit/push in the SAME command gates on the suite's PRINTED output (tail's exit 0), not its exit status — a RED suite committed and pushed (measured 2026-12-05: 3 failed, committed anyway, fixed forward).",
+   "fix": "capture rc=$? after the run, TEST it ([ \"$rc\" -eq 0 ]), and only then commit/push — printing EXIT:$? is not checking it",
+   "primer": "never chain git commit/push after a test run without [ $rc -eq 0 ] (obs 0209)",
+   "incident": "2026-12-05, lasting-plans 2.2.0: pytest > log; tail log && git commit && git push committed a 3-failed suite (obs 0209)"
+  },
+  {
+   "id": "shell/secret-tempfile-no-trap",
+   "severity": "warn",
+   "tools": [
+    "Bash"
+   ],
+   "shells": [],
+   "context": [
+    "raw"
+   ],
+   "pattern": "(?is)^(?!.*\\btrap\\b).*(?:ANTHROPIC_AUTH_TOKEN|_API_KEY|API_TOKEN|\\bSECRET\\b|\\bPASSWORD\\b)[^\\n]*>\\s*(?!/dev/null)\\S+",
+   "message": "a credential variable redirected into a file survives any mid-command abort (unmatched glob, ^C) — the trailing rm never runs and the secret stays on disk (measured 2026-12-10: zsh aborted after the header write).",
+   "fix": "set trap 'rm -f \"$TMPFILE\"' EXIT BEFORE the write, never a trailing rm after it",
+   "primer": "credential into a temp file ⇒ trap … EXIT before the write, not a trailing rm (obs 0243)",
+   "incident": "2026-12-10, cost-tracker 0.29 gateway probe: unquoted ? aborted zsh after the header write, rm never ran (obs 0243)"
   }
  ],
  "primer_notes": [
@@ -630,6 +678,9 @@
   "gh api: -f sends strings, use -F for typed values; -f/-F flips GET to POST — add --method GET for list filters",
   "/bin/bash is 3.2 (no declare -A); brew bash 5.3 is first on PATH — keep shipped scripts 3.2-compatible",
   "Bash-tool PATH has plugin bins; spawned hooks don't — resolve ABSOLUTE paths, reproduce under env -i",
-  "exit-0 no-ops: cmd f>f truncates, grep -v rc=1 when empty, pipe RC is the last stage — log it, read EXIT:"
+  "exit-0 no-ops: cmd f>f truncates, grep -v rc=1 when empty, pipe RC is the last stage — log it, read EXIT:",
+  "`# wys:allow …` goes at the very END of the command — after && or ; the # eats the rest of the line (obs 0196)",
+  "head -n -N is GNU-only; macOS BSD head: 'illegal line count' — use sed -n '$d' (obs 0230)",
+  "a sourced file must guard top-level args/help/exit behind a sourced flag — `.` inherits $0/$@ (obs 0236)"
  ]
 }

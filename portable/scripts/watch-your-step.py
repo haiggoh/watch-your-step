@@ -359,7 +359,9 @@ def check_pytest_n_without_xdist(texts, bare_view, cwd=None, **_):
     (usage error) before collecting anything, and the 4 reads like a test verdict. The PATH
     `pytest` is often a different venv that HAS xdist, so only a live probe of the named
     interpreter can tell — a pure pattern would block machines where the command is fine."""
+    pos = 0
     for chain in re.split(r"&&|\|\||[;|\n]", bare_view):
+        start, pos = pos, pos + len(chain) + 1
         words = chain.split()
         while words and (re.match(r"^\w+=", words[0]) or words[0] in ("sudo", "env")):
             words = words[1:]
@@ -373,8 +375,20 @@ def check_pytest_n_without_xdist(texts, bare_view, cwd=None, **_):
         if m + 1 >= len(rest) or rest[m + 1] != "pytest":
             continue
         if any(XDIST_FLAG.match(w) for w in rest[m + 2:]) and _lacks_xdist(words[0], cwd):
+            # obs 0200: an install of pytest-xdist earlier in the SAME command never counts
+            # for this pre-run probe — do not block the fix itself; split it into its own call
+            if re.search(r"(?i)(?:pip|uv\s+pip)\s+install[^;&|]*\bpytest-xdist\b", bare_view[:start]):
+                continue
             return True
     return False
+
+
+def check_presence_check_silent(texts, bare_view, **_):
+    """obs 0179: `command -v X >/dev/null && X …` with no || anywhere prints nothing both when
+    X is absent and when X is clean — the two meanings collapse into one silence."""
+    if "||" in bare_view:
+        return False
+    return bool(re.search(r"command\s+-v\s+\S+\s*>\s*/dev/null\s*&&", bare_view))
 
 
 # ---- state-aware git checks: they look at the repo itself, so they only fire when the trap is real --
@@ -1401,6 +1415,7 @@ def check_edit_anchor_mid_indent(texts, tool_input=None, **_):
 
 CHECKS = {
     "home_typo": check_home_typo,
+    "presence_check_silent": check_presence_check_silent,
     "read_pages_non_pdf": check_read_pages_non_pdf,
     "edit_anchor_mid_indent": check_edit_anchor_mid_indent,
     "truncate_before_read": check_truncate_before_read,

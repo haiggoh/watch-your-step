@@ -1509,6 +1509,54 @@
     "command": "pytest -q > l 2>&1 || echo FAILED",
     "run_in_background": true
    }
+  },
+  {
+   "rule": "shell/presence-check-silent-negative",
+   "expect": "flag",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "command -v shellcheck >/dev/null && shellcheck -S warning f.sh | head -5"
+   }
+  },
+  {
+   "rule": "shell/presence-check-silent-negative",
+   "expect": "pass",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "command -v shellcheck >/dev/null || echo 'shellcheck: NOT INSTALLED'; command -v shellcheck >/dev/null && shellcheck f.sh; echo EXIT:$?"
+   }
+  },
+  {
+   "rule": "shell/test-run-then-commit-untested",
+   "expect": "flag",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "pytest -q > log 2>&1; echo EXIT:$? >> log; tail -2 log && git add -A && git commit -m x && git push"
+   }
+  },
+  {
+   "rule": "shell/test-run-then-commit-untested",
+   "expect": "pass",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "pytest -q > log 2>&1; rc=$?; [ \"$rc\" -eq 0 ] && git add -A && git commit -m x && git push"
+   }
+  },
+  {
+   "rule": "shell/secret-tempfile-no-trap",
+   "expect": "flag",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "D=$(mktemp -d); printf 'Authorization: Bearer %s' \"$ANTHROPIC_AUTH_TOKEN\" > $D/h; curl -H @$D/h x; rm -f $D/h"
+   }
+  },
+  {
+   "rule": "shell/secret-tempfile-no-trap",
+   "expect": "pass",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "D=$(mktemp -d); trap 'rm -f $D/h' EXIT; printf 'Authorization: Bearer %s' \"$ANTHROPIC_AUTH_TOKEN\" > $D/h; curl -H @$D/h x"
+   }
   }
  ]
 }

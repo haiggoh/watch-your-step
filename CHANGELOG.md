@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.17.0] — 2026-12-10 — obs 0179/0196/0200/0205/0209/0230/0236/0239/0243: 3 new guard rules + xdist install-then-n fix + primer notes
+
+### Added — three new guard rules; obs 0118 verified already applied (closed with evidence, no code)
+
+- obs 0179: new warn rule `shell/presence-check-silent-negative` (builtin `presence_check_silent`): `command -v X >/dev/null && X…` with no `||` anywhere collapses "absent" and "clean" into one silence — fix prints the negative and the exit code.
+- obs 0209: new block rule `shell/test-run-then-commit-untested`: a test runner followed by `git add/commit/push` in the same command with no `[ … -eq 0 ]` test between — a printed EXIT is not a checked exit.
+- obs 0243: new warn rule `shell/secret-tempfile-no-trap`: a credential variable redirected into a file must carry `trap … EXIT` before the write.
+- obs 0200: `python/pytest-n-without-xdist` no longer blocks when the SAME command installs pytest-xdist before the `-n` invocation (the pre-run probe can't see it — don't block the fix); fix text says to split the install.
+- obs 0205: `tool/read-pages-non-pdf` message now names `offset=` as the replacement for text files.
+- obs 0239: `git/branch-delete-unrecoverable` fix text states the check runs BEFORE the command, so a merge earlier in the same && chain does not count — send the delete as its own call after `merge-base --is-ancestor`; notes -d vs -D.
+- obs 0196/0230/0236: three new primer notes (allow-suffix at true end of line; `head -n -N` GNU-only; sourced files guard top-level args/exit). PRIMER_MAX_TOTAL 4400 → 5100 per the repo's dated-raise convention.
+- Cases: 6 new should_flag/should_pass pairs in tests/cases.json + an xdist install-then-n test. Suite: pytest 548/548 (-n 12) + version consistency + portable 8/8.
+
 ## [0.16.0] — 2026-12-09 — git/worktree-add-env-dirs: a new worktree has no .venv/node_modules
 
 ### Added — `git/worktree-add-env-dirs` (warn)
