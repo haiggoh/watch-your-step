@@ -508,8 +508,9 @@ def check_worktree_remove_ignored(texts, bare_view, cwd=None, **_):
         out = git(["status", "--porcelain", "--untracked-files=all", "--ignored"], target) or ""
         risky = [ln[3:] for ln in out.splitlines()
                  if ln.startswith(("!! ", "?? ")) and not _is_cache_path(ln[3:], root=target)]
-        if risky:
-            return True
+        if risky:  # name them: an unnamed block got blamed on (exempt) .venv, 2026-12-10
+            more = f" and {len(risky) - 5} more" if len(risky) > 5 else ""
+            return "(not caches: " + ", ".join(f"`{p}`" for p in risky[:5]) + more + ")"
     return False
 
 

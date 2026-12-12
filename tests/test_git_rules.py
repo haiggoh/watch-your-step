@@ -111,6 +111,25 @@ def test_worktree_with_unique_ignored_file_warns(repo):
     assert fired("git worktree remove --force ../wt", repo, "git/worktree-remove-ignored")
 
 
+def test_block_message_names_the_risky_paths(repo):
+    """2026-12-10: an unnamed block was blamed on .venv (already exempt) and the real file was never found."""
+    (repo / ".gitignore").write_text(".superpowers/\n.venv/\n")
+    sh(repo, "add", ".gitignore")
+    sh(repo, "commit", "-q", "-m", "ignore")
+    wt = repo.parent / "wt-named"
+    sh(repo, "worktree", "add", "-q", str(wt), "-b", "named")
+    (wt / ".venv").mkdir()
+    (wt / ".venv" / "pyvenv.cfg").write_text("home=/x\n")
+    (wt / ".superpowers").mkdir()
+    for i in range(7):
+        (wt / ".superpowers" / f"p{i}.md").write_text("only copy\n")
+    hits = wys.evaluate("Bash", {"command": f"git worktree remove --force {wt}"}, shell="zsh", user="t",
+                        rules=RULES, cwd=str(repo))
+    detail = next(h for h in hits if h["id"] == "git/worktree-remove-ignored").get("detail", "")
+    assert ".superpowers/p0.md" in detail and "2 more" in detail, detail
+    assert ".venv" not in detail, detail  # caches are never named: they are not the reason
+
+
 def test_a_directory_of_macos_noise_does_not_block(repo):
     """git collapses 'sub/' when sub/ holds only a .DS_Store, so the filename is invisible to a
     suffix/substring filter. A block rule that fires here stops legitimate work — measured: this
