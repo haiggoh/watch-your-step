@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.17.1] — 2026-12-12 — git/worktree-remove-ignored names the paths it blocks on
+
+### Fixed
+
+- `git/worktree-remove-ignored` now ends its block message with the first 5 non-cache paths it found (`(not caches: …, … and N more)`). Before, the block named nothing: on 2026-12-10 a session blamed `.venv/` (exempt since 0.4.x), deleted every cache, was blocked again, and filed the rule as too strict while the real file was never identified. Caches are never listed. Test `test_block_message_names_the_risky_paths` (mutation `risky[:0]` → RED).
+
 ## [0.17.0] — 2026-12-10 — obs 0179/0196/0200/0205/0209/0230/0236/0239/0243: 3 new guard rules + xdist install-then-n fix + primer notes
 
 ### Added — three new guard rules; obs 0118 verified already applied (closed with evidence, no code)
