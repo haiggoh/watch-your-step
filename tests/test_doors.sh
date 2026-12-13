@@ -8,6 +8,7 @@ set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
 fail=0
+pass=0
 
 FS=${FLOOR_SANDBOX:-$(command -v floor-sandbox.sh || true)}
 if [ -z "$FS" ]; then
@@ -20,7 +21,7 @@ printf '# dummy step list — only --probe is used\n' > "$STEPS"
 T=$(mktemp -d)
 trap 'rm -f "$STEPS"; rm -rf "$T"' EXIT
 
-check() { if [ "$1" -eq 0 ]; then echo "ok   $2"; else echo "FAIL $2"; fail=1; fi; }
+check() { if [ "$1" -eq 0 ]; then echo "ok   $2"; pass=$((pass+1)); else echo "FAIL $2"; fail=1; fi; }
 
 probe() { # <name> <cmd>
   name=$1; cmd=$2
@@ -90,5 +91,5 @@ if [ "$fail" -eq 0 ]; then
   echo "all doors WORKS/REASON at the base floor"
 fi
 # rtc-ship's fan-out gate (obs 0241) counts one lowercase 'N passed, N failed' line per suite file
-echo "13 passed, $fail failed"
+echo "$pass passed, $fail failed"
 exit "$fail"

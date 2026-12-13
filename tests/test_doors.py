@@ -17,7 +17,7 @@ def test_doors_sh_suite():
     r = subprocess.run(["sh", str(ROOT / "tests" / "test_doors.sh")],
                        capture_output=True, text=True, timeout=600)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "13 passed, 0 failed" in r.stdout
+    assert "11 passed, 0 failed" in r.stdout
 
 
 def test_hooks_route_through_door():

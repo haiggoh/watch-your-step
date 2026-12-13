@@ -53,7 +53,7 @@ ROOT=$(cd "$SELF_DIR/.." && pwd)
 # shellcheck disable=SC2034  # read by the sourced door.sh, not by this file
 DOOR_PROG=watch-your-step
 # shellcheck disable=SC2034
-DOOR_INTERACTIVE="sh \"\$CLAUDE_PLUGIN_ROOT/bin/wys-door\" (once on a terminal: fetches a private Python, no admin rights)"
+DOOR_INTERACTIVE="sh \"\$CLAUDE_PLUGIN_ROOT/scripts/wys-door\" (once on a terminal: fetches a private Python, no admin rights)"
 
 MODE=interactive
 case ${1:-} in

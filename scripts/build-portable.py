@@ -45,7 +45,7 @@ import tempfile
 import zipfile
 
 SCHEMA = "haiggoh-portable-build/1"
-TRANSFORM_VERSION = "1"
+TRANSFORM_VERSION = "2"
 BUILDER = "scripts/build-portable.py"
 BUILDER_VERSION = "1.0.0"
 FALLBACK_SOURCE_REPO = "haiggoh/watch-your-step"   # pinned: never derive from the clone's dir name
@@ -74,6 +74,12 @@ TRANSFORMS = {
     "hooks/hooks.json": [
         ("${CLAUDE_PLUGIN_ROOT}/bin/wys-door", "${CLAUDE_PLUGIN_ROOT}/scripts/wys-door"),
         ("${CLAUDE_PLUGIN_ROOT}/bin/watch-your-step.py", "${CLAUDE_PLUGIN_ROOT}/scripts/watch-your-step.py"),
+    ],
+    # the door's own DOOR_INTERACTIVE hint must name the path that EXISTS in the
+    # portable tree (scripts/, not bin/) or the root-free recovery command dead-ends;
+    # the door file writes the var ref as \$CLAUDE_PLUGIN_ROOT (sh-escaped dollar)
+    "scripts/wys-door": [
+        ("\\$CLAUDE_PLUGIN_ROOT/bin/wys-door", "\\$CLAUDE_PLUGIN_ROOT/scripts/wys-door"),
     ],
 }
 

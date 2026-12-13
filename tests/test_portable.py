@@ -55,8 +55,15 @@ def test_portable_manifest_same_name_no_bin():
 
 def test_host_to_portable_file_set_is_pinned():
     """Every host skill and every hook-referenced script must exist in portable/, with the
-    CLI moved bin/ -> scripts/ (byte-identical) and rules/rules.json at the portable root
-    (the CLI resolves it via dirname(dirname(__file__)))."""
+    CLI moved bin/ -> scripts/ (byte-identical unless the builder transforms it — the
+    expected bytes are derived from build-portable.py's own TRANSFORMS table) and
+    rules/rules.json at the portable root (the CLI resolves it via
+    dirname(dirname(__file__)))."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("wys_build_portable", BUILD)
+    assert spec is not None and spec.loader is not None, "builder module must load"
+    bp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bp)
     for s in sorted(ROOT.glob("skills/*/SKILL.md")):
         assert (PORTABLE / s.relative_to(ROOT)).is_file(), f"host skill missing: {s}"
     hooks = json.loads((PORTABLE / "hooks" / "hooks.json").read_text(encoding="utf-8"))
@@ -65,7 +72,10 @@ def test_host_to_portable_file_set_is_pinned():
     assert refs, "hooks.json must reference the script via scripts/"
     for rel in refs:
         assert (PORTABLE / "scripts" / rel).is_file(), f"hook script missing: {rel}"
-        assert (PORTABLE / "scripts" / rel).read_bytes() == (ROOT / "bin" / rel).read_bytes(), rel
+        expected = (ROOT / "bin" / rel).read_bytes()
+        for old, new in bp.TRANSFORMS.get("scripts/" + rel, []):
+            expected = expected.replace(old.encode("utf-8"), new.encode("utf-8"))
+        assert (PORTABLE / "scripts" / rel).read_bytes() == expected, rel
     assert (PORTABLE / "rules" / "rules.json").read_bytes() == (ROOT / "rules" / "rules.json").read_bytes()
 
 

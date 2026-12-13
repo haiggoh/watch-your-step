@@ -132,11 +132,11 @@
     "lib/door/needs": "474ff562ee1a34a3563f1cc8020903cf79dce4ee19dfd9d6974de531b4cbfafa",
     "rules/rules.json": "ad7816d34b79291b724ec23da4c2cd49d004f1c036cb53a564a9045b1cbd5d21",
     "scripts/watch-your-step.py": "681bdc33b8388810579e54aa083ed2b782627e01dffcfb5d27bd0648c081ced4",
-    "scripts/wys-door": "cd99de1d39ca2ef2856839742a49280ac6452b77a72f4af12e2ef15e4b61e687",
+    "scripts/wys-door": "981c06044c7055597ae979d37fb5d83bb22344a6765fb1c7ee1ab7ec7d826c7a",
     "skills/watch-your-step/SKILL.md": "d77469ceff0d1a6c072ae0935396bacbb2fd4f0161564d1a89ea3abdb1707909"
   },
   "schema": "haiggoh-portable-build/1",
-  "source_commit": "1f6863b3127c0ab5c1285dbd7ebd155eb25d1d91",
+  "source_commit": "2deba47f09214516fe1ded1c02d168c7e502004a",
   "source_repo": "haiggoh/watch-your-step",
-  "transform_version": "1"
+  "transform_version": "2"
 }
