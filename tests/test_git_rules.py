@@ -20,7 +20,8 @@ TESTED_ELSEWHERE = {"zsh/unmatched-glob",            # proven in tests/test_unma
                     "tool/edit-anchor-mid-indent",   # proven in tests/test_tool_rules.py
                     "shell/python-shebang-mismatch", # proven in tests/test_shebang_rule.py
                     "python/pytest-n-without-xdist", # proven in tests/test_pytest_n_xdist.py
-                    "shell/dash-glob-as-options"}    # proven in tests/test_dash_glob.py
+                    "shell/dash-glob-as-options",     # proven in tests/test_dash_glob.py
+                    "tool/write-overwrite-unread"}    # proven in tests/test_d20_batch_20261213.py
 MARKED = "a\n<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> branch\n"
 
 

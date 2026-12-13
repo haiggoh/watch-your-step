@@ -825,19 +825,24 @@ def check_unmatched_glob(texts, bare_view, cwd=None, **_):
         # pattern with a group -- "ends in .logN" -- and aborts like any glob that matches nothing.
         view = GLOB_QUALIFIED.sub(lambda m: re.sub(r"[()]", "", m.group(0)), view)
     view = BRACE_WORD.sub(" ", view)                           # brace expansion cannot be resolved here
-    for m in GLOB_WORD.finditer(view):
-        word = m.group(0)
+    words = [(m.group(0), m.start()) for m in GLOB_WORD.finditer(view)]
+    # obs 0221: a glob embedded in a flag value (--include=*.py) aborts the same way, unwarned
+    words += [(m.group(1), m.start(1)) for m in
+              re.finditer(r"--(?:include|exclude|exclude-from|files-from)=(\S*[?*]\S*)", view)]
+    for word, pos in words:
+        if word.startswith("--"):
+            continue  # obs 0221: a flag's embedded glob (--include=*.py) is collected separately below
         if ("*" not in word and "?" not in word) or re.search(r"[$Q`]", word):
             continue  # a quoted span or a variable inside the word makes the expansion unknowable
-        if _earlier_statements_may_write(view[: m.start()]):
+        if _earlier_statements_may_write(view[:pos]):
             continue  # an earlier statement may create these files before the glob expands
-        d = resolve_dir(view[: m.start()], None, cwd)  # the command's own `cd X` moves the glob's base
+        d = resolve_dir(view[:pos], None, cwd)  # the command's own `cd X` moves the glob's base
         if d is None:
             continue
         pattern = os.path.expanduser(word)
         target = pattern if os.path.isabs(pattern) else os.path.join(d, pattern)
         if not glob.glob(target, recursive=True):
-            return True
+            return f"glob {word!r} matches nothing"
     return False
 
 
@@ -951,25 +956,40 @@ def _ps_argv_args(toks):
     return None, None
 
 
+def _ps_verdict(narrowed):
+    """obs 0110 / D9: unnarrowed argv printing returns True (rule severity = block); a
+    narrowing pipe (cut/wc/awk/head) downgrades the hit to a warn."""
+    if narrowed:
+        return {"severity": "warn",
+                "detail": "argv-printing form, but the output is piped through cut/wc/awk/head "
+                          "(narrowed) — downgraded to warn per D9"}
+    return True
+
+
 def check_ps_argv(texts, bare_view, **_):
+    # obs 0110 / D9: unnarrowed argv printing BLOCKS (the payload is already captured by then);
+    # piping the output through cut/wc/awk/head narrows it to a count/field and downgrades to warn
+    NARROW = re.compile(r"\s*(cut|wc|awk|head)\b")
     for view in texts:
-        for seg in re.split(r"&&|\|\||[;|\n]|\|", view):
+        segs = re.split(r"&&|\|\||[;|\n]|\|", view)
+        for i, seg in enumerate(segs):
             args, cmd = _ps_argv_args(seg.split())
             if args is None or cmd is None:
                 continue
+            narrowed = any(NARROW.match(s) for s in segs[i + 1:])
             if cmd == "pgrep" or cmd.endswith("/pgrep"):
                 # bare -l/--list print the process NAME only; argv needs -a (Linux),
                 # -fl (BSD/Linux) or --list-full
                 letters = "".join(t[1:] for t in args if re.fullmatch(r"-[A-Za-z]+", t))
                 if any(t in PGREP_LIST_FULL for t in args):
-                    return True
+                    return _ps_verdict(narrowed)
                 if "a" in letters or ("l" in letters and "f" in letters):
-                    return True
+                    return _ps_verdict(narrowed)
                 continue
             short = ""
             for i, t in enumerate(args):
                 if PS_ARGV_AUX.match(t):
-                    return True
+                    return _ps_verdict(narrowed)
                 if re.fullmatch(r"-[A-Za-z]+", t):
                     short += t[1:]  # separated short flags: -e -f is the same leak as -ef
                 if not t.startswith("-"):
@@ -978,11 +998,11 @@ def check_ps_argv(texts, bare_view, **_):
                 if letters == "format" or letters.endswith("o"):
                     spec = args[i + 1] if i + 1 < len(args) else ""
                     if PS_ARGV_O_SPEC.search(spec):
-                        return True
+                        return _ps_verdict(narrowed)
                 if re.fullmatch(r"-o(?:args|command)=?", t):
-                    return True
+                    return _ps_verdict(narrowed)
             if ("e" in short and "f" in short) or "ww" in short:
-                return True
+                return _ps_verdict(narrowed)
     return False
 
 
@@ -1414,8 +1434,55 @@ def check_edit_anchor_mid_indent(texts, tool_input=None, **_):
     return any(_mid_indent(text, str(e.get("old_string") or "")) for e in edits if isinstance(e, dict))
 
 
+HASH_CHAIN = re.compile(r"(^|[\s;&|])#[^\n]*?(&&|\|\||[;|])")
+
+
+def check_hash_comment_chain(texts, bare_view=None, **_):
+    """obs 0124: a mid-line `# comment` swallows everything after it on the line, including a
+    chained `&& cmd` — the chain silently never runs and the call reports success. texts[0] is
+    the RAW command; texts[1:] are the parser's REAL comments (rule context raw+comment), so a
+    '#' inside a quoted commit message never reaches here. A `# wys:allow` at end-of-line has no
+    chain operator after it and never matches."""
+    view = texts[0] if texts else ""
+    if not view or "#" not in view:
+        return False
+    for c in texts[1:]:
+        # the parser puts the whole rest of the line into the comment — a chain operator
+        # INSIDE the comment text is exactly the swallowed chain
+        m = re.search(r"(&&|\|\||[;|])", c)
+        if m:
+            return f"comment {c[:60]!r} swallows the chained command {m.group(1)!r} after it"
+    return False
+
+
+def check_write_overwrite_unread(texts, tool_input=None, cwd=None, session=None, **_):
+    """obs 0156 / D21: a Write to a path that exists on disk and was NOT Read in this session is
+    redirected to a suffixed sibling (updatedInput), never blocked — another session may have
+    created the file after this session started. Returns a redirect dict."""
+    ti = tool_input or {}
+    path = ti.get("file_path") or ""
+    if not path:
+        return False
+    target = path if os.path.isabs(path) else os.path.join(cwd or os.getcwd(), path)
+    if not os.path.exists(target):
+        return False
+    if target in session_reads(session):
+        return False
+    base, ext = os.path.splitext(target)
+    n = 1
+    cand = f"{base}.unread-{n}{ext}"
+    while os.path.exists(cand):
+        n += 1
+        cand = f"{base}.unread-{n}{ext}"
+    return {"redirect": {"file_path": cand},
+            "severity": "warn",
+            "detail": f"target exists and was not Read in this session — redirected to {cand}"}
+
+
 CHECKS = {
     "home_typo": check_home_typo,
+    "hash_comment_chain": check_hash_comment_chain,
+    "write_overwrite_unread": check_write_overwrite_unread,
     "presence_check_silent": check_presence_check_silent,
     "read_pages_non_pdf": check_read_pages_non_pdf,
     "edit_anchor_mid_indent": check_edit_anchor_mid_indent,
@@ -1773,11 +1840,35 @@ def load_primer_notes(path=None):
         return json.load(f).get("primer_notes", [])
 
 
-def evaluate(tool, tool_input, shell=None, user=None, rules=None, cwd=None, strict=False):
+def _reads_file(session):
+    """Session-scoped record of paths Read in this session (obs 0156/D21). Overridable for tests."""
+    d = os.environ.get("WYS_READS_DIR") or os.path.join(os.environ.get("TMPDIR", "/tmp"), "wys-reads")
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, f"{session or 'nosession'}.jsonl")
+
+
+def record_read(tool, tool_input, session=None):
+    if tool == "Read":
+        p = (tool_input or {}).get("file_path") or (tool_input or {}).get("notebook_path")
+        if p:
+            with open(_reads_file(session), "a", encoding="utf-8") as f:
+                f.write(p + "\n")
+
+
+def session_reads(session):
+    try:
+        with open(_reads_file(session), encoding="utf-8") as fh:
+            return {line.strip() for line in fh if line.strip()}
+    except OSError:
+        return set()
+
+
+def evaluate(tool, tool_input, shell=None, user=None, rules=None, cwd=None, strict=False, session=None):
     """Return the rules a tool call trips, in rules-file order.
 
     strict=True (the `test` probe) re-raises a check that crashes or names no CHECKS entry instead
-    of reading it as 'did not fire': hook mode fails open, a probe that does so lies."""
+    of reading it as 'did not fire': hook mode fails open, a probe that does so lies.
+    A check may return a dict to override the hit (severity/detail/redirect), or a string as detail."""
     rules = load_rules() if rules is None else rules
     shell = shell or os.environ.get("WATCH_YOUR_STEP_SHELL") or os.path.basename(os.environ.get("SHELL", "sh"))
     user = user or os.environ.get("WATCH_YOUR_STEP_USER") or getpass.getuser()
@@ -1815,19 +1906,33 @@ def evaluate(tool, tool_input, shell=None, user=None, rules=None, cwd=None, stri
         if rule["shells"] and shell not in rule["shells"]:
             continue
         texts = [t for ctx in rule["context"] for t in parts[ctx]]
+        frag = None
         if "check" in rule:
             try:
                 fired = CHECKS[rule["check"]](texts, bare_view=view, lit_view=lit_view, user=user,
-                                              cwd=cwd, tool_input=tool_input)
+                                              cwd=cwd, tool_input=tool_input, session=session)
             except Exception as e:  # a check that cannot decide (git missing, timeout) never blocks
                 if strict:
                     raise RuntimeError(f"rule {rid}: check {rule['check']!r} raised "
                                        f"{type(e).__name__}: {e}") from e
                 fired = False
         else:
-            fired = any(re.search(rule["pattern"], t) for t in texts)
-        if fired:
-            hits.append({**rule, "detail": fired} if isinstance(fired, str) else rule)
+            frag = None
+            for t in texts:
+                m = re.search(rule["pattern"], t)
+                if m:
+                    frag = m.group(0)  # obs 0129: quote the offending fragment in the verdict
+                    break
+            fired = frag is not None
+        if isinstance(fired, dict):  # obs 0110/0156: check overrides severity/detail/redirect
+            hits.append({**rule, **fired})
+        elif isinstance(fired, str) and fired:
+            hits.append({**rule, "detail": fired})
+        elif fired:
+            if frag:
+                hits.append({**rule, "detail": f"matched {frag[:80]!r}"})
+            else:
+                hits.append(rule)
     return hits
 
 
@@ -1843,12 +1948,20 @@ def render(hits):
     return "\n".join(lines)
 
 
-def hook_output(hits):
+def hook_output(hits, tool_input=None):
     if not hits:
         return None
     hits = sorted(hits, key=lambda h: h["severity"] != "block")
     out = {"hookEventName": "PreToolUse"}
-    if hits[0]["severity"] == "block":
+    redir = next((h["redirect"] for h in hits if h.get("redirect")), None)
+    if redir is not None:
+        # obs 0156 / D21: redirect the Write to a suffixed sibling instead of blocking
+        ti = dict(tool_input or {})
+        ti.update(dict(redir))
+        out["permissionDecision"] = "allow"
+        out["updatedInput"] = ti
+        out["additionalContext"] = render(hits)
+    elif hits[0]["severity"] == "block":
         out["permissionDecision"] = "deny"
         out["permissionDecisionReason"] = render(hits)
     else:
@@ -1859,8 +1972,11 @@ def hook_output(hits):
 def cmd_check():
     try:
         payload = json.load(sys.stdin)
-        result = hook_output(evaluate(payload.get("tool_name", ""), payload.get("tool_input") or {},
-                                      cwd=payload.get("cwd")))
+        tool = payload.get("tool_name", "")
+        ti = payload.get("tool_input") or {}
+        record_read(tool, ti, session=payload.get("session_id"))
+        result = hook_output(evaluate(tool, ti, cwd=payload.get("cwd"),
+                                      session=payload.get("session_id")), tool_input=ti)
     except Exception as e:  # fail open: our bug must never stall a session
         sys.stderr.write(f"{MARK}: internal error, call allowed ({type(e).__name__}: {e})\n")
         return 0

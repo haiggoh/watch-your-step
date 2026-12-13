@@ -191,7 +191,7 @@
    ],
    "check": "staged_conflict_markers",
    "message": "this commit / rebase --continue would record conflict markers (<<<<<<< or >>>>>>> lines) as the resolution: staging a still-conflicted file marks it resolved, git succeeds, and every later reader of the file gets garbage.",
-   "fix": "resolve the markers in the file, re-stage it, and check with  git diff --cached --check  before continuing",
+   "fix": "resolve the markers in the file, re-stage it, and check with  git diff --cached --check  before continuing In a rebase, resolve via `git show :2:<path>` (ours/new base) or `:3:<path>` into a temp file, edit, copy over the conflicted file, then `git add` and `git rebase --continue` in SEPARATE calls — never one chained call (obs 0153)",
    "primer": "Never stage a still-conflicted file; resolve, re-stage, git diff --cached --check.",
    "incident": "2026-10-14, a plugin manifest reached public main with conflict markers inside; every installer then saw the old version"
   },
@@ -284,7 +284,7 @@
   },
   {
    "id": "secrets/ps-argv",
-   "severity": "warn",
+   "severity": "block",
    "tools": [
     "Bash"
    ],
@@ -293,10 +293,10 @@
     "bare"
    ],
    "check": "ps_argv",
-   "message": "ps/pgrep output that includes full process arguments (aux/ax, -ef or -e -f, -ww, -o args/command/cmd, pgrep -a / -fl / --list-full) can carry API keys from a command line into the transcript.",
-   "fix": "ps -o pid,lstart,comm -p <pids>, or pgrep -x <name>: identify processes without widening the output to argv",
+   "message": "ps/pgrep output that includes full process arguments (aux/ax, -ef or -e -f, -ww, -o args/command/cmd, pgrep -a / -fl / --list-full) can carry API keys from a command line into the transcript. A warn fires only after the payload is captured — for this class the unnarrowed form BLOCKS.",
+   "fix": "ps -o pid,lstart,comm -p <pids>, or pgrep -x <name>: identify processes without widening the output to argv. If the output is piped through cut/wc/awk/head the hit downgrades to warn; to allow an unnarrowed form deliberately, end the command with  # wys:allow secrets/ps-argv",
    "primer": "Never print process argv (ps aux, pgrep -a); keys leak into the transcript.",
-   "incident": "2026-10-25 handoff standing rule: never print process argv — a key handed to a child process on its command line lands in the output"
+   "incident": "2026-10-25 handoff standing rule: never print process argv — a key handed to a child process on its command line lands in the output | 2026-12-13 D9 (obs 0110): severity warn->block for the unnarrowed forms; narrowed pipe downgrades to warn"
   },
   {
    "id": "git/stash-untracked",
@@ -399,7 +399,7 @@
    ],
    "check": "discards_uncommitted",
    "message": "this git command discards uncommitted changes instead of refusing: git checkout/git restore replace working-tree files from the index or a revision, git reset --hard drops staged and unstaged edits, and git clean -f deletes untracked files — each exits 0.",
-   "fix": "commit the work, or park it first (git stash -u, or a WIP branch — a branch is more visible); when discarding really is intended, end the command with  # wys:allow git/discards-uncommitted",
+   "fix": "commit the work, or park it first (git stash -u, or a WIP branch — a branch is more visible); when discarding really is intended, end the command with  # wys:allow git/discards-uncommitted During a rebase conflict, `git checkout --ours/--theirs <file>` keeps the preimage and the in-flight commit holds the content — safe; end it with  # wys:allow git/discards-uncommitted (obs 0161)",
    "primer": "checkout, restore, reset --hard, clean -f discard work and exit 0; commit or stash -u first.",
    "incident": "2026-10-28, echoprism Task 10: a git checkout -- src-tauri/src/db/queries.rs 2>/dev/null meant to revert a test mutation also discarded the uncommitted backfill work in the same file; the loss surfaced only when the work had to be redone."
   },
@@ -663,6 +663,60 @@
    "fix": "set trap 'rm -f \"$TMPFILE\"' EXIT BEFORE the write, never a trailing rm after it",
    "primer": "credential into a temp file ⇒ trap … EXIT before the write, not a trailing rm (obs 0243)",
    "incident": "2026-12-10, cost-tracker 0.29 gateway probe: unquoted ? aborted zsh after the header write, rm never ran (obs 0243)"
+  },
+  {
+   "id": "zsh/dquote-var-suffix",
+   "severity": "warn",
+   "stateful": false,
+   "tools": [
+    "Bash"
+   ],
+   "shells": [
+    "zsh"
+   ],
+   "context": [
+    "dquote"
+   ],
+   "pattern": "\\$[A-Za-z_][A-Za-z0-9_]*(\\[|:[A-Za-z])",
+   "message": "inside double quotes, a bare $var followed by [ or :<letter> is a subscript or a zsh :modifier, not literal text: `\"$v[\"` indexes, `\"$t:path\"` applies :s/:h/… — either can abort ('bad substitution') or silently print a plausible wrong value (often 0)",
+   "fix": "write ${var}[ or \"${var}:path\" — brace the variable name",
+   "primer": "${var} before [ or : in dquotes (0146)",
+   "incident": "three sessions 2026-11-26..28: bad substitution aborts and plausible-zero false negatives (obs 0146)"
+  },
+  {
+   "id": "shell/hash-comment-chain",
+   "severity": "warn",
+   "stateful": false,
+   "tools": [
+    "Bash"
+   ],
+   "shells": [],
+   "context": [
+    "raw",
+    "comment"
+   ],
+   "check": "hash_comment_chain",
+   "message": "a mid-line # comment swallows everything after it on that line — a chained &&/;/| command after the comment silently never runs and the call reports success",
+   "fix": "put the comment at the very end of the command, or split the chained command into its own call",
+   "primer": "# mid-line eats the chain after it (obs 0124)",
+   "incident": "2026-11-15..12: git checkout -- f # wys:allow … && git status … ran only the first half (obs 0124)"
+  },
+  {
+   "id": "tool/write-overwrite-unread",
+   "severity": "warn",
+   "stateful": true,
+   "tools": [
+    "Write"
+   ],
+   "shells": [],
+   "context": [
+    "raw"
+   ],
+   "check": "write_overwrite_unread",
+   "message": "Write target exists on disk but was not Read in this session — another process may have created it after session start; overwriting would clobber it",
+   "fix": "the call is redirected to a suffixed sibling path (updatedInput) — review the existing file with Read first, then Edit it",
+   "primer": "never-Read existing file -> .unread-N (0156)",
+   "incident": "2026-11-25/12-01: two Write-overwrites of files another session had created; caught only by git diff stats (obs 0156)"
   }
  ],
  "primer_notes": [
