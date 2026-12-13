@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.17.2] — 2026-12-13 — feat(d20 batch): ps-argv blocks unnarrowed, Write-overwrite redirects to .unread-N, verdicts quote fragments, 3 new rules, --include globs detected
+
+### Added
+- **obs 0110 / D9 — `secrets/ps-argv` now BLOCKS the unnarrowed argv-printing forms** (`ps aux/ax/-ef/-ww`, `ps -o args/command`, `pgrep -a/-fl/--list-full`); piping through `cut/wc/awk/head` downgrades the hit to warn; deliberate use escapes with `# wys:allow secrets/ps-argv`. A warn fired only after the payload was already captured — for exfiltration-shaped rules only block works.
+- **obs 0156 / D21 — `tool/write-overwrite-unread`:** a Write to a path that exists on disk and was not Read in this session is REDIRECTED to a suffixed sibling (`<name>.unread-N<ext>`) via `updatedInput`, never silently overwritten — the harness's read-before-overwrite guard does not cover files another process created after session start. Read calls are recorded per session.
+- **obs 0129:** pattern-rule verdicts now quote the matched fragment (`matched '…'`), so a block costs one read of the quoted token, not a re-scan of the command.
+- **New rules:** `zsh/dquote-var-suffix` (obs 0146: `"$v["` / `"$t:x"` in dquotes — subscript or `:modifier`, warn, suggest `${var}`) and `shell/hash-comment-chain` (obs 0124: a mid-line `#` comment swallows a chained `&&/;/|` after it).
+- **obs 0221:** globs embedded in flag values (`--include=*.py` etc.) are detected by `zsh/unmatched-glob` like bare globs.
+- **obs 0161 / 0153:** fix texts for `git/discards-uncommitted` and `git/staged-conflict-markers` now cover the rebase-conflict flow (`--ours/--theirs` is safe, preimage recorded; resolve via `git show :2:/:3:`, add and `rebase --continue` in separate calls).
+- **obs 0131:** executed test pinning the `(N)`-fails-here primer text (bareglobqual off in the Bash tool).
+
+### Tests
+- `tests/test_d20_batch_20261213.py`: 22 tests, one per obs item; mutations of the ps-argv severity and the Write redirect verified red. Full suite 579/579.
+
 ## [0.17.1] — 2026-12-12 — git/worktree-remove-ignored names the paths it blocks on
 
 ### Fixed
