@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.17.3] — 2026-12-13 — symlinked env dirs no longer block a worktree remove; dash-glob check stops early; secret-tempfile matches only $variables
+
+### Fixed
+
+- `git/worktree-remove-ignored`: a symlinked `node_modules` / `.venv` (git reports it as a file, `!! node_modules`, no trailing slash) no longer blocks. Removal deletes the link, never its target (verified on a real worktree). This was the real cause of the 2026-12-10 mp-0100 block, found by restoring that worktree from git and replaying; 0.17.1's path list named it at once. Test `test_symlinked_env_dirs_do_not_block` (a real ledger beside the links still blocks and is the only path named).
+- `shell/dash-glob-as-options`: expands lazily and stops at the second dash match instead of expanding and sorting every match. Over `~/.claude/projects` (4532 folders) the hook took 2.6–5.3 s per Bash call and, under load, likely passed its 10 s timeout so this BLOCK rule failed open; now 0.54 s. Test makes a full `glob.glob` raise and bounds the consumed matches to 2.
+- `shell/secret-tempfile-no-trap`: the credential word must now be part of a `$variable`, and `>&N` (fd duplication) is no longer a file write. It fired on `redact-secret.py … 2>&1` and on a branch named `…-secret`; it MISSED `${DB_PASSWORD} > pw.txt` (`\bPASSWORD\b` cannot match after `_`). 4 new cases in `tests/cases.json`.
+
 ## [0.17.2] — 2026-12-13 — feat(d20 batch): ps-argv blocks unnarrowed, Write-overwrite redirects to .unread-N, verdicts quote fragments, 3 new rules, --include globs detected
 
 ### Added

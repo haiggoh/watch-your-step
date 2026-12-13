@@ -658,7 +658,7 @@
    "context": [
     "raw"
    ],
-   "pattern": "(?is)^(?!.*\\btrap\\b).*(?:ANTHROPIC_AUTH_TOKEN|_API_KEY|API_TOKEN|\\bSECRET\\b|\\bPASSWORD\\b)[^\\n]*>\\s*(?!/dev/null)\\S+",
+   "pattern": "(?is)^(?!.*\\btrap\\b).*\\$\\{?\\w*(?:AUTH_TOKEN|API_KEY|API_TOKEN|SECRET|PASSWORD)\\w*[^\\n]*?(?<![<>&])>\\s*(?!/dev/null|&)\\S+",
    "message": "a credential variable redirected into a file survives any mid-command abort (unmatched glob, ^C) — the trailing rm never runs and the secret stays on disk (measured 2026-12-10: zsh aborted after the header write).",
    "fix": "set trap 'rm -f \"$TMPFILE\"' EXIT BEFORE the write, never a trailing rm after it",
    "primer": "credential into a temp file ⇒ trap … EXIT before the write, not a trailing rm (obs 0243)",

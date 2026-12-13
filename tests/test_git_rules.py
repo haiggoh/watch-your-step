@@ -131,6 +131,29 @@ def test_block_message_names_the_risky_paths(repo):
     assert ".venv" not in detail, detail  # caches are never named: they are not the reason
 
 
+def test_symlinked_env_dirs_do_not_block(repo, tmp_path):
+    """2026-12-10 mp-0100: `ln -s ../mp-096/node_modules node_modules` shows as '!! node_modules'
+    (a FILE to git, no trailing slash) and blocked. Removal deletes the link, never its target."""
+    (repo / ".gitignore").write_text(".venv\nnode_modules\n.superpowers/\n")  # slashless, like info/exclude
+    sh(repo, "add", ".gitignore")
+    sh(repo, "commit", "-q", "-m", "ignore")
+    wt = repo.parent / "wt-links"
+    sh(repo, "worktree", "add", "-q", str(wt), "-b", "links")
+    shared = tmp_path / "shared"
+    for name in ("node_modules", ".venv"):
+        (shared / name).mkdir(parents=True)
+        (shared / name / "keep.txt").write_text("target\n")
+        (wt / name).symlink_to(shared / name)
+    assert "node_modules" in git_status_paths(wt, untracked_all=True)  # git really reports the link
+    assert not fired(f"git worktree remove --force {wt}", repo, "git/worktree-remove-ignored")
+    (wt / ".superpowers").mkdir()
+    (wt / ".superpowers" / "ledger.md").write_text("only copy\n")
+    hits = wys.evaluate("Bash", {"command": f"git worktree remove --force {wt}"}, shell="zsh", user="t",
+                        rules=RULES, cwd=str(repo))
+    detail = next(h for h in hits if h["id"] == "git/worktree-remove-ignored").get("detail", "")
+    assert ".superpowers/ledger.md" in detail and "node_modules" not in detail, detail
+
+
 def test_a_directory_of_macos_noise_does_not_block(repo):
     """git collapses 'sub/' when sub/ holds only a .DS_Store, so the filename is invisible to a
     suffix/substring filter. A block rule that fires here stops legitimate work — measured: this

@@ -506,8 +506,10 @@ def check_worktree_remove_ignored(texts, bare_view, cwd=None, **_):
         # second is what carries this rule if -uall is ever dropped, and neither alone covers a
         # .DS_Store-only dir.
         out = git(["status", "--porcelain", "--untracked-files=all", "--ignored"], target) or ""
+        # a symlink (git: '!! node_modules', no slash) loses only the link, never its target
         risky = [ln[3:] for ln in out.splitlines()
-                 if ln.startswith(("!! ", "?? ")) and not _is_cache_path(ln[3:], root=target)]
+                 if ln.startswith(("!! ", "?? ")) and not _is_cache_path(ln[3:], root=target)
+                 and not os.path.islink(os.path.join(target, ln[3:].rstrip("/")))]
         if risky:  # name them: an unnamed block got blamed on (exempt) .venv, 2026-12-10
             more = f" and {len(risky) - 5} more" if len(risky) > 5 else ""
             return "(not caches: " + ", ".join(f"`{p}`" for p in risky[:5]) + more + ")"
@@ -875,8 +877,13 @@ def check_dash_glob(texts, bare_view, cwd=None, **_):
         d = resolve_dir(prefix, None, cwd)
         if d is None:
             continue
-        dash = sorted(os.path.relpath(p, d) for p in glob.glob(os.path.join(d, word))
-                      if os.path.relpath(p, d).startswith("-"))
+        # lazy + stop at 2: a full expand+sort over ~/.claude/projects took 2.6-5.3 s (2026-12-13)
+        dash = []
+        for p in glob.iglob(os.path.join(d, word)):
+            if os.path.relpath(p, d).startswith("-"):
+                dash.append(os.path.relpath(p, d))
+                if len(dash) > 1:
+                    break
         if dash:
             return f"(`{word}` expands to `{dash[0]}`{' and more' if len(dash) > 1 else ''})"
     return False

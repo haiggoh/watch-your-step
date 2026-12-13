@@ -1559,6 +1559,38 @@
    }
   },
   {
+   "rule": "shell/secret-tempfile-no-trap",
+   "expect": "pass",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "waypoints.py prune 2>&1 | tail -1; python3 ~/s/redact-secret.py --scan-only a.py 2>&1 | tail -2"
+   }
+  },
+  {
+   "rule": "shell/secret-tempfile-no-trap",
+   "expect": "pass",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "git worktree add -q -b fix/0173-symlink-glob-secret ../wt origin/main > /tmp/wt.log 2>&1"
+   }
+  },
+  {
+   "rule": "shell/secret-tempfile-no-trap",
+   "expect": "flag",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "echo \"$OPENAI_API_KEY\" > /tmp/key.txt; curl -H @/tmp/key.txt x"
+   }
+  },
+  {
+   "rule": "shell/secret-tempfile-no-trap",
+   "expect": "flag",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "printf '%s' \"${DB_PASSWORD}\" 2>&1 > pw.txt"
+   }
+  },
+  {
    "rule": "zsh/dquote-var-suffix",
    "expect": "flag",
    "tool": "Bash",

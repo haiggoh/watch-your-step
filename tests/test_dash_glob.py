@@ -81,3 +81,26 @@ def test_bare_star_over_a_dash_file(tmp_path):
 
 def test_allow_marker_lets_it_through(tmp_path):
     assert RULE not in hits(f"grep -l PAT */*.jsonl  # wys:allow {RULE}", projects(tmp_path))
+
+
+def test_stops_at_the_second_dash_match_never_expands_all(tmp_path, monkeypatch):
+    """2026-12-13: glob.glob + sorted() over 4532 project folders took 2.6-5.3 s per Bash call and
+    likely passed the 10 s hook timeout under load, so this BLOCK rule failed open."""
+    for i in range(50):
+        projects(tmp_path, f"-Users-{i:02d}")
+    consumed = []
+    real_iglob = wys.glob.iglob
+
+    def counting_iglob(*a, **k):
+        for p in real_iglob(*a, **k):
+            consumed.append(p)
+            yield p
+
+    def no_full_glob(*a, **k):
+        raise AssertionError("full glob.glob expansion: must stop at the first dash matches")
+
+    monkeypatch.setattr(wys.glob, "iglob", counting_iglob)
+    monkeypatch.setattr(wys.glob, "glob", no_full_glob)
+    h = hits("grep -l PAT */*.jsonl", tmp_path)
+    assert RULE in h and "and more" in h[RULE].get("detail", ""), h
+    assert len(consumed) <= 2, len(consumed)
