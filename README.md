@@ -133,15 +133,31 @@ Hooks load when a session starts, so open a new session after installing.
 ## Try it
 
 ```sh
-bin/watch-your-step.py test 'echo "run `make` first"'     # blocked
-bin/watch-your-step.py test "echo 'run \`make\` first'"   # clean
-bin/watch-your-step.py rules                              # list the rules
-bin/watch-your-step.py primer                             # the SessionStart injection, as JSON
-bin/watch-your-step.py --help
+sh bin/wys-door bin/watch-your-step.py test 'echo "run `make` first"'     # blocked
+sh bin/wys-door bin/watch-your-step.py test "echo 'run \`make\` first'"   # clean
+sh bin/wys-door bin/watch-your-step.py rules                              # list the rules
+sh bin/wys-door bin/watch-your-step.py primer                             # the SessionStart injection, as JSON
+sh bin/wys-door bin/watch-your-step.py --help
 ```
 
 Environment: `WATCH_YOUR_STEP_DISABLE`, `WATCH_YOUR_STEP_SHELL` (default: your login shell),
 `WATCH_YOUR_STEP_USER` (default: your login name), `WATCH_YOUR_STEP_RULES` (an alternative rules file).
+
+## Requirements and floor
+
+| Feature | Needs | On the floor (untouched Mac, no CLT) | Root-free route |
+|---|---|---|---|
+| Hooks (PreToolUse check, SessionStart primer + git-guard) — via `bin/wys-door --hook` | Python >= 3.9 | WORKS with a floor Python; without one: ONE reason once per session on stdout, exit 0 — the session never breaks, nothing is downloaded | Command Line Tools (`xcode-select --install`), or the interactive door (below) |
+| Hand-run CLI (`test`/`rules`/`primer`/`git-guard`) — via `bin/wys-door` | Python >= 3.9 | on a TTY: offers ONCE to fetch a private Python via uv (~20 MB, remembered per session); not a TTY: ONE reason on stderr, exit 1 | same |
+| Door kit (`lib/door/`, sourced by `wys-door`) | `/bin/sh`, bash 3.2 | WORKS at the base floor | nothing to install |
+
+The hooks never install or download anything themselves (they cannot ask); only the interactive
+door on a real terminal offers the private-Python fetch, remembers the answer per session, and
+re-execs the real entry with the installed interpreter first on PATH.
+
+**Full compatibility at the floor: yes** — with any Python >= 3.9 (CLT's `/usr/bin/python3` or a
+private uv-fetched one) every feature works; without one, every door says so once, visibly, and
+never skips quietly.
 
 ## Why not hookify?
 

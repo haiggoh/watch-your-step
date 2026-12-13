@@ -59,11 +59,20 @@ COPY_FILES = [
     "hooks/hooks.json",
     "rules/rules.json",
     "scripts/watch-your-step.py",
+    "scripts/wys-door",
+    "lib/door/door.sh",
+    "lib/door/door-uv.sh",
+    "lib/door/needs",
+    "lib/door/door-kit.json",
     "skills/watch-your-step/SKILL.md",
 ]
-HOST_TO_PORTABLE = {"scripts/watch-your-step.py": "bin/watch-your-step.py"}
+HOST_TO_PORTABLE = {
+    "scripts/watch-your-step.py": "bin/watch-your-step.py",
+    "scripts/wys-door": "bin/wys-door",
+}
 TRANSFORMS = {
     "hooks/hooks.json": [
+        ("${CLAUDE_PLUGIN_ROOT}/bin/wys-door", "${CLAUDE_PLUGIN_ROOT}/scripts/wys-door"),
         ("${CLAUDE_PLUGIN_ROOT}/bin/watch-your-step.py", "${CLAUDE_PLUGIN_ROOT}/scripts/watch-your-step.py"),
     ],
 }
@@ -89,6 +98,31 @@ COMPONENTS = [
      "surfaces": {"chat": False, "cowork": True, "code": True},
      "notes": "moved bin/ -> scripts/ per C1; resolves rules/ at the portable root via "
               "dirname(dirname(__file__)); needs a local python runtime (chat:false)"},
+    {"path": "scripts/wys-door", "kind": "script",
+     "adaptation_class": "mechanical", "evidence_level": "source-inspected",
+     "surfaces": {"chat": False, "cowork": True, "code": True},
+     "notes": "door wrapper (lib/door kit) in front of the entry: the only hooks.json "
+              "surface; on a floor without Python >= 3.9 the hook mode prints ONE reason "
+              "once per session and exits 0 (the session never breaks)"},
+    {"path": "lib/door/door.sh", "kind": "script",
+     "adaptation_class": "native-unchanged", "evidence_level": "source-inspected",
+     "surfaces": {"chat": False, "cowork": True, "code": True},
+     "notes": "vendored door kit (run-to-completion), pinned by sha256 in "
+              "lib/door/door-kit.json; sourced by scripts/wys-door"},
+    {"path": "lib/door/door-uv.sh", "kind": "script",
+     "adaptation_class": "native-unchanged", "evidence_level": "source-inspected",
+     "surfaces": {"chat": False, "cowork": True, "code": True},
+     "notes": "vendored door kit: the interactive private-uv route (never used by the hook "
+              "mode, which installs nothing)"},
+    {"path": "lib/door/needs", "kind": "data",
+     "adaptation_class": "native-unchanged", "evidence_level": "source-inspected",
+     "surfaces": {"chat": False, "cowork": True, "code": True},
+     "notes": "vendored door kit: declarative dependency table (documentation for doors)"},
+    {"path": "lib/door/door-kit.json", "kind": "data",
+     "adaptation_class": "native-unchanged", "evidence_level": "source-inspected",
+     "surfaces": {"chat": False, "cowork": True, "code": True},
+     "notes": "vendored door kit manifest: source + sha256 per file; verified by rtc-ship's "
+              "door-kit check gate"},
     {"path": "rules/rules.json", "kind": "data",
      "adaptation_class": "native-unchanged", "evidence_level": "source-inspected",
      "surfaces": {"chat": False, "cowork": True, "code": True},
