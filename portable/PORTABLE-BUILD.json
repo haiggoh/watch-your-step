@@ -51,6 +51,66 @@
       }
     },
     {
+      "adaptation_class": "mechanical",
+      "evidence_level": "source-inspected",
+      "kind": "script",
+      "notes": "door wrapper (lib/door kit) in front of the entry: the only hooks.json surface; on a floor without Python >= 3.9 the hook mode prints ONE reason once per session and exits 0 (the session never breaks)",
+      "path": "scripts/wys-door",
+      "surfaces": {
+        "chat": false,
+        "code": true,
+        "cowork": true
+      }
+    },
+    {
+      "adaptation_class": "native-unchanged",
+      "evidence_level": "source-inspected",
+      "kind": "script",
+      "notes": "vendored door kit (run-to-completion), pinned by sha256 in lib/door/door-kit.json; sourced by scripts/wys-door",
+      "path": "lib/door/door.sh",
+      "surfaces": {
+        "chat": false,
+        "code": true,
+        "cowork": true
+      }
+    },
+    {
+      "adaptation_class": "native-unchanged",
+      "evidence_level": "source-inspected",
+      "kind": "script",
+      "notes": "vendored door kit: the interactive private-uv route (never used by the hook mode, which installs nothing)",
+      "path": "lib/door/door-uv.sh",
+      "surfaces": {
+        "chat": false,
+        "code": true,
+        "cowork": true
+      }
+    },
+    {
+      "adaptation_class": "native-unchanged",
+      "evidence_level": "source-inspected",
+      "kind": "data",
+      "notes": "vendored door kit: declarative dependency table (documentation for doors)",
+      "path": "lib/door/needs",
+      "surfaces": {
+        "chat": false,
+        "code": true,
+        "cowork": true
+      }
+    },
+    {
+      "adaptation_class": "native-unchanged",
+      "evidence_level": "source-inspected",
+      "kind": "data",
+      "notes": "vendored door kit manifest: source + sha256 per file; verified by rtc-ship's door-kit check gate",
+      "path": "lib/door/door-kit.json",
+      "surfaces": {
+        "chat": false,
+        "code": true,
+        "cowork": true
+      }
+    },
+    {
       "adaptation_class": "native-unchanged",
       "evidence_level": "source-inspected",
       "kind": "data",
@@ -64,14 +124,19 @@
     }
   ],
   "files": {
-    ".claude-plugin/plugin.json": "1769a208114a9c209acd6e176916c771f9f58b754623b3a65fb58007667658f6",
-    "hooks/hooks.json": "1d4dcbfada86a9a00af0317a56beaa67823abd9068e6f9f541167dca559d6874",
+    ".claude-plugin/plugin.json": "86c994e47ce21091748c6dd3eb1edff96ea9eda13720c0ee7d20c57f26e702f7",
+    "hooks/hooks.json": "777a71f30859c28d5c53254259e5ac4f6c50151a08ccd481dc6291819319c431",
+    "lib/door/door-kit.json": "4e28199634a56e7126c87314324133dcf601b3ccb58949e4977ee6c5d5dc1bce",
+    "lib/door/door-uv.sh": "39f650fd9615b1312ce767b657d6d80596d89dca4919b109967918e47551eeb9",
+    "lib/door/door.sh": "201756023b6f6f489c66aada975f29ab7f9c244fd1d2e8fdaee66285ad076aaf",
+    "lib/door/needs": "474ff562ee1a34a3563f1cc8020903cf79dce4ee19dfd9d6974de531b4cbfafa",
     "rules/rules.json": "ad7816d34b79291b724ec23da4c2cd49d004f1c036cb53a564a9045b1cbd5d21",
     "scripts/watch-your-step.py": "681bdc33b8388810579e54aa083ed2b782627e01dffcfb5d27bd0648c081ced4",
+    "scripts/wys-door": "cd99de1d39ca2ef2856839742a49280ac6452b77a72f4af12e2ef15e4b61e687",
     "skills/watch-your-step/SKILL.md": "d77469ceff0d1a6c072ae0935396bacbb2fd4f0161564d1a89ea3abdb1707909"
   },
   "schema": "haiggoh-portable-build/1",
-  "source_commit": "7024a4a8d8ccc46d770cb79eea5369207f9831b0",
+  "source_commit": "1f6863b3127c0ab5c1285dbd7ebd155eb25d1d91",
   "source_repo": "haiggoh/watch-your-step",
   "transform_version": "1"
 }
