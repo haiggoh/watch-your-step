@@ -843,7 +843,8 @@ def check_unmatched_glob(texts, bare_view, cwd=None, **_):
             continue
         pattern = os.path.expanduser(word)
         target = pattern if os.path.isabs(pattern) else os.path.join(d, pattern)
-        if not glob.glob(target, recursive=True):
+        # one match answers "exists": a full expand over ~/.claude/projects took 11.85 s (> hook timeout)
+        if next(glob.iglob(target, recursive=True), None) is None:
             return f"glob {word!r} matches nothing"
     return False
 
@@ -878,6 +879,8 @@ def check_dash_glob(texts, bare_view, cwd=None, **_):
         if d is None:
             continue
         # lazy + stop at 2: a full expand+sort over ~/.claude/projects took 2.6-5.3 s (2026-12-13)
+        # shortcut: a huge tree with NO '-' names is still walked in full; prefilter top-level
+        # names by '-' if a non-projects tree ever shows up slow in a profile
         dash = []
         for p in glob.iglob(os.path.join(d, word)):
             if os.path.relpath(p, d).startswith("-"):

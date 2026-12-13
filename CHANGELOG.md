@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.17.4] — 2026-12-13 — zsh/unmatched-glob stops at the first match, so the hook no longer times out over ~/.claude/projects
+
+### Fixed
+
+- `zsh/unmatched-glob`: the existence check took the FIRST match (`next(glob.iglob(…))`) instead of expanding every one. Dogfooding 0.17.3 showed the hook still took 9–12 s on `grep -l x */*.jsonl` in `~/.claude/projects`: a profile put 11.85 s of 12.4 s in this check's full `glob.glob` (4700 slow `scandir` calls), past the 10 s hook timeout, so the whole hook, block rules included, failed open. 0.17.3's dash-glob fix alone did not reach that goal. Test `test_existence_check_stops_at_the_first_match` (full `glob.glob` raises, one match consumed; mutation back to `glob.glob` RED). Both glob tests now count only their own rule's expansion.
+
 ## [0.17.3] — 2026-12-13 — symlinked env dirs no longer block a worktree remove; dash-glob check stops early; secret-tempfile matches only $variables
 
 ### Fixed

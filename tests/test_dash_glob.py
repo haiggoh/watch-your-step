@@ -101,6 +101,8 @@ def test_stops_at_the_second_dash_match_never_expands_all(tmp_path, monkeypatch)
 
     monkeypatch.setattr(wys.glob, "iglob", counting_iglob)
     monkeypatch.setattr(wys.glob, "glob", no_full_glob)
-    h = hits("grep -l PAT */*.jsonl", tmp_path)
+    only = [r for r in RULES if r["id"] == RULE]  # count THIS rule's expansion alone
+    h = {x["id"]: x for x in wys.evaluate("Bash", {"command": "grep -l PAT */*.jsonl"}, shell="zsh",
+                                          user="t", rules=only, cwd=str(tmp_path))}
     assert RULE in h and "and more" in h[RULE].get("detail", ""), h
     assert len(consumed) <= 2, len(consumed)

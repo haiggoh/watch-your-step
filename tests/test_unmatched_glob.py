@@ -173,3 +173,30 @@ def test_unknown_earlier_command_gives_no_verdict(tmp_path):
 def test_find_with_exec_counts_as_a_writer_but_plain_find_does_not(tmp_path):
     assert not fired("find . -name x -exec touch {}.md \\; ; cat *.md", tmp_path)
     assert fired("find . -name x; cat *.zzz-absent", tmp_path)
+
+
+def test_existence_check_stops_at_the_first_match(tmp_path, monkeypatch):
+    """2026-12-13: a full glob.glob over ~/.claude/projects (4700 folders) took 11.85 s — past the
+    10 s hook timeout, so the WHOLE hook (every block rule) failed open. One match is the answer."""
+    for i in range(50):
+        d = tmp_path / f"p{i:02d}"
+        d.mkdir()
+        (d / "a.jsonl").write_text("{}\n")
+    consumed = []
+    real_iglob = wys.glob.iglob
+
+    def counting_iglob(*a, **k):
+        for p in real_iglob(*a, **k):
+            consumed.append(p)
+            yield p
+
+    def no_full_glob(*a, **k):
+        raise AssertionError("full glob.glob expansion: existence needs one match")
+
+    monkeypatch.setattr(wys.glob, "iglob", counting_iglob)
+    monkeypatch.setattr(wys.glob, "glob", no_full_glob)
+    only = [r for r in RULES if r["id"] == "zsh/unmatched-glob"]  # count THIS rule's expansion alone
+    assert not wys.evaluate("Bash", {"command": "cat */*.jsonl"}, shell="zsh", user="t", rules=only,
+                            cwd=str(tmp_path))
+    assert len(consumed) == 1, len(consumed)
+    assert fired("cat */*.md", tmp_path)  # a pattern with no match still warns
