@@ -64,14 +64,14 @@
     }
   ],
   "files": {
-    ".claude-plugin/plugin.json": "07a9c786e30066be84109b2dac515537f038ce1cae6efc50915998d5fd14a487",
+    ".claude-plugin/plugin.json": "f488eebb14714946fb2d3a70c20a1f8793242b71fd662fa47b07097436b7e52d",
     "hooks/hooks.json": "1d4dcbfada86a9a00af0317a56beaa67823abd9068e6f9f541167dca559d6874",
     "rules/rules.json": "78200286d1ed2f0d7252df48adfcbce78b0940cae3d7969e31978d6e0e4695ea",
     "scripts/watch-your-step.py": "e850909be67c5cbc86d67ab4256f67eef053d5a89c653b2ae7a86c48474acff0",
     "skills/watch-your-step/SKILL.md": "d77469ceff0d1a6c072ae0935396bacbb2fd4f0161564d1a89ea3abdb1707909"
   },
   "schema": "haiggoh-portable-build/1",
-  "source_commit": "b2adbee48febd2552a70c6c5dc1b6dabc4662bd7",
+  "source_commit": "853ff8acaf3ada0383f56db5fb25caab8ec83f83",
   "source_repo": "haiggoh/watch-your-step",
   "transform_version": "1"
 }
