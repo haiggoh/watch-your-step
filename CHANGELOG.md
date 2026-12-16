@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.17.7] — 2026-12-16 — the branch-delete refusal names patch-equivalent content
+
+### Fixed
+- **The branch-delete refusal no longer claims a loss that is not one.** A branch whose changes
+  already reached another ref by cherry-pick or rebase is invisible to sha-reachability — the
+  same patch, a different sha — so deleting it was refused with "its commits are reachable from
+  no other branch, tag or remote-tracking ref", and the reader had to run `git log
+  --cherry-pick` by hand to learn nothing would be lost (2026-12-16, motion-pipeline: the fix
+  had landed on main as a different sha mid-ship). On the refusal path the guard now probes
+  each candidate ref with `git cherry` — no `+` line means every commit of the dying branch
+  exists there by patch-id — and names the ref: "the same changes already exist on
+  refs/heads/main (patch-equivalent — deleting loses nothing)". The barrier is unchanged: still
+  exit 1, still `WYS_ALLOW_BRANCH_DELETE=1` to confirm. Truly unique content still gets the
+  plain refusal — a probe that cannot answer never upgrades the message.
+- Tests: red-first, and the mutation (probe disabled) turns the new test red;
+  `test_ref_does_not_claim_equivalence_for_truly_unique_content` pins the negative, and the
+  cherry-pick fixture pins a measured trap — commits in the same second produce a
+  byte-identical sha, not an equivalent one, so the test sets deterministic dates. 590 passed.
+
 ## [0.17.6] — 2026-12-14 — door-kit shim no longer loops on itself
 
 ### Fixed
