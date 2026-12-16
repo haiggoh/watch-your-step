@@ -3,6 +3,7 @@
 The handlers are called with the stdin lines git would send; the end-to-end tests further down
 install the guard into the suite's temp GIT_CONFIG_GLOBAL and drive real git commands."""
 import importlib.util
+import os
 import subprocess
 from pathlib import Path
 
@@ -83,6 +84,28 @@ def test_ref_ignores_non_branch_refs(guarded):
 def test_ref_in_an_empty_repo_is_silent(tmp_path):
     sh(tmp_path, "init", "-q", "e")
     assert wys.git_hook_ref("prepared", [f"{Z} {Z} refs/heads/x"], str(tmp_path / "e"))[0] == 0
+
+
+def test_ref_names_patch_equivalent_content_when_a_cherry_pick_landed_it_elsewhere(guarded):
+    """2026-12-16 (motion-pipeline): the fix reached main by cherry-pick — same patch, new sha —
+    so the branch's commit is reachable from no ref, yet nothing is lost. The refusal must say
+    so and name the ref; the barrier (exit 1 + the allow flag) stays."""
+    # a deterministic date: within the same second git would build a byte-identical commit
+    # (same tree, parent, message, timestamps) — the same sha, not a patch-equivalent one.
+    env = dict(os.environ, GIT_AUTHOR_DATE="2026-12-16T12:00:00+01:00",
+               GIT_COMMITTER_DATE="2026-12-16T12:00:01+01:00")
+    sh(guarded, "cherry-pick", "lonely", env=env)     # on main: the same change, a different sha
+    code, msg = wys.git_hook_ref("prepared", [f"{Z} {Z} refs/heads/lonely"], str(guarded))
+    assert code == 1
+    assert "patch-equivalent" in msg
+    assert "refs/heads/main" in msg
+    assert "WYS_ALLOW_BRANCH_DELETE=1" in msg
+
+
+def test_ref_does_not_claim_equivalence_for_truly_unique_content(guarded):
+    code, msg = wys.git_hook_ref("prepared", [f"{Z} {Z} refs/heads/lonely"], str(guarded))
+    assert code == 1
+    assert "patch-equivalent" not in msg
 
 
 # ---- pre-push -------------------------------------------------------------------------------

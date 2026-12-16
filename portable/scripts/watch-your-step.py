@@ -1601,6 +1601,27 @@ def _parent_is_pack_refs():
     return bool(toks) and "pack-refs" in toks
 
 
+def _patch_equivalent_ref(d, tip, exclude):
+    """A ref whose history already contains every commit of `tip` by patch-id -- the same changes
+    reached it by cherry-pick or rebase -- or None. Consulted only on the refusal path (cold):
+    sha-reachability cannot see patch-equivalence, so a branch whose content landed elsewhere as
+    a different sha reads as unrecoverable and the refusal would claim a loss that is not one
+    (2026-12-16, motion-pipeline). `git cherry <ref> <tip>` lists tip's commits absent from <ref>
+    by patch-id, marking each `-` when an equivalent patch exists in <ref> and `+` when none
+    does; NO `+` line means the content survives in <ref>. None when git cannot answer:
+    no verdict, never a guess -- and a None reads as the plain refusal."""
+    out = git(["for-each-ref", "--format=%(refname)"], d)
+    if out is None:
+        return None
+    for ref in out.split():
+        if ref in exclude or ref.endswith("/HEAD"):
+            continue
+        ch = git(["cherry", ref, tip], d, timeout=10)
+        if ch is not None and not [ln for ln in ch.splitlines() if ln.startswith("+")]:
+            return ref
+    return None
+
+
 def git_hook_ref(phase, lines, d, renaming=False, packing=False):
     """(exit code, message) for one reference-transaction call. Only `prepared` can refuse: the
     refs are locked and the transaction can still be aborted there, never after it. `renaming`:
@@ -1625,12 +1646,20 @@ def git_hook_ref(phase, lines, d, renaming=False, packing=False):
         tip = None if _is_zero(old) else old   # `branch -D` passes zeros; resolve it ourselves
         tip = tip or (git(["rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"], d) or "").strip()
         if tip and unrecoverable(d, tip, exclude, holders):
-            refused.append(ref[len("refs/heads/"):])
+            refused.append((ref[len("refs/heads/"):], _patch_equivalent_ref(d, tip, exclude)))
     if not refused:
         return 0, ""
-    names = " ".join(refused)
-    return 1, _refusal(f"deleting branch {names}",
-                       "its commits are reachable from no other branch, tag or remote-tracking ref",
+    names = " ".join(name for name, _ in refused)
+    why = "its commits are reachable from no other branch, tag or remote-tracking ref"
+    equivs = [(name, e) for name, e in refused if e]
+    if equivs and len(equivs) == len(refused):
+        why = (f"its commits are reachable from no other branch, tag or remote-tracking ref, but "
+               f"the same changes already exist on {equivs[0][1]} (patch-equivalent - deleting "
+               f"loses nothing)")
+    elif equivs:
+        why += "; " + "; ".join(f"{n}'s content already exists on {e} (patch-equivalent)"
+                                for n, e in equivs)
+    return 1, _refusal(f"deleting branch {names}", why,
                        f"git -c hook.{GUARD_NAMES['ref']}.enabled=false branch -D {names}",
                        f"WYS_ALLOW_BRANCH_DELETE=1 git branch -D {names}")
 
