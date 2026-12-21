@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.18.0] — 2026-12-21 — H1 batch: the Read pages rewrite barrier + three new shell rules
+
+### Changed — a guard that refuses seven times teaches nothing: `pages` on a text file now rewrites itself
+
+- `tool/read-pages-non-pdf` (obs 0276, user-approved H1): a text-file Read carrying `pages` is
+  REDIRECTED via `updatedInput` instead of blocked — an `"A-B"` range rewrites to
+  `offset=A, limit=B-A+1`, a bare N is dropped (the harness ignored it anyway, so the content is
+  identical); only an unmappable value still blocks. Seven sessions logged the same refusal loop;
+  the rewrite makes the wrong call cost zero and self-documenting (the redirect carries the
+  mapping in its context). All four changes RED first; each mutation (rewrite removed, each new
+  check disabled) turns its tests red, restores byte-identical.
+
+### Added — three shell rules (obs 0268, 0269, 0280)
+
+- `shell/env-prefix-scope`: `VAR=x cmd` scopes VAR to that one command — a later bare `$VAR`
+  after `;`, `&&`, `||`, `|` or a newline is EMPTY (its file argument collapses and the command
+  reads stdin, hanging the shell). Quote/comment/heredoc-aware; a plain assignment statement
+  never warns.
+- `shell/sed-mutation-specials`: a backtick in a sed program breaks the sed script itself — BSD
+  sed parse-errors, edits nothing, and the mutation drill that follows reads green. The fix text
+  carries the discipline: a drill must grep the mutated file before the test result counts.
+- `shell/app-bundle-binary`: executing an `.app`'s `Contents/MacOS` binary launches the GUI over
+  the user's running instance (even with `--help`); reading the binary (`strings`, `otool`) passes.
+
+### Changed — git/worktree-add-env-dirs names the editable-install trap (obs 0279)
+
+- Never symlink a worktree venv that holds `pip install -e` of the repo itself: the editable
+  install pins the import path to the source checkout, so any `-P`/`-I`/changed-cwd subprocess
+  runs the wrong tree. Bootstrap a real venv in the worktree instead.
+
 ## [0.17.8] — 2026-12-21 — zsh/jobs-p-kill-reaper: the silent no-op reaper
 
 ### Added
