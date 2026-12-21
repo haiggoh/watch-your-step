@@ -717,6 +717,25 @@
    "fix": "the call is redirected to a suffixed sibling path (updatedInput) — review the existing file with Read first, then Edit it",
    "primer": "never-Read existing file -> .unread-N (0156)",
    "incident": "2026-11-25/12-01: two Write-overwrites of files another session had created; caught only by git diff stats (obs 0156)"
+  },
+  {
+   "id": "zsh/jobs-p-kill-reaper",
+   "severity": "warn",
+   "stateful": false,
+   "tools": [
+    "Bash"
+   ],
+   "shells": [
+    "zsh"
+   ],
+   "context": [
+    "raw"
+   ],
+   "pattern": "(?i)\\bkill\\s+[^;\\n]*?(?:\\$\\(\\s*jobs(?:\\s+-[pl])?\\s*\\)|`\\s*jobs(?:\\s+-[pl])?\\s*`|%\\d)",
+   "message": "in a non-interactive zsh (this tool's shell) job control is off: $(jobs -p) expands EMPTY, so `kill $(jobs -p)` runs kill with no arguments (rc 1) — and 2>/dev/null silences that proof; every backgrounded loop survives as a launchd orphan and spins until killed by hand (measured 2026-12-20: 8 `while :; do :; done` stress loops from a verification one-liner burned ~8 cores for 31 h after their session died)",
+   "fix": "record PIDs at spawn — pids=\"$pids $!\" — and `kill $pids` WITHOUT redirecting its stderr; give any load generator its own expiry too (a SECONDS-bounded loop), so a failed reaper cannot leak an immortal spinner",
+   "primer": "zsh non-interactive has no job table: $(jobs -p) is empty — reap via recorded $!, never silenced (obs 0329)",
+   "incident": "2026-12-20, free-agents broker-paid ship verification: `kill $(jobs -p) 2>/dev/null` no-op'd in zsh; 8 orphaned `while :` spinners burned ~248 core-hours (obs 0329)"
   }
  ],
  "primer_notes": [

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.17.8] — 2026-12-21 — zsh/jobs-p-kill-reaper: the silent no-op reaper
+
+### Added
+- **`zsh/jobs-p-kill-reaper` (warn, zsh-only).** In a non-interactive zsh, job control is off:
+  `$(jobs -p)` expands empty, so `kill $(jobs -p)` calls kill with no arguments and rc 1 —
+  and `2>/dev/null` silences that proof. Every backgrounded loop survives as a launchd orphan
+  and spins until killed by hand. Measured 2026-12-20: 8 `while :; do :; done` stress loops
+  from a broker verification one-liner burned ~8 cores for 31 h after their session and
+  worktree were already gone (obs 0329). The fix names the working pattern: record
+  `pids="$pids $!"` at spawn, kill WITHOUT silencing stderr, and give any load generator its
+  own SECONDS-based expiry so a failed reaper cannot leak an immortal spinner.
+
 ## [0.17.7] — 2026-12-16 — the branch-delete refusal names patch-equivalent content
 
 ### Fixed
