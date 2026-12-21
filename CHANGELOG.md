@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.18.1] — 2026-12-21 — jobs-p-kill-reaper: pkill coverage + case gaps closed
+
+### Changed
+- **`zsh/jobs-p-kill-reaper` pattern widened to `pkill`; 4 cases added.** An out-of-family
+  review of the 0.17.8 rule (5 minor findings) found `pkill $(jobs -p)` unmatched — an empty
+  expansion there is a usage error silenced the same way — and no flag cases exercising the
+  backtick form or `jobs -l`, nor a pass case pinning the `echo $(jobs -p)` boundary. The
+  pattern is now `\b(?:kill|pkill)\b`; every flagged shape has a case.
+
 ## [0.18.0] — 2026-12-21 — H1 batch: the Read pages rewrite barrier + three new shell rules
 
 ### Changed — a guard that refuses seven times teaches nothing: `pages` on a text file now rewrites itself

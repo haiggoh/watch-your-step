@@ -730,7 +730,7 @@
    "context": [
     "raw"
    ],
-   "pattern": "\\bkill\\b[^#\\n]*(?:\\$\\(\\s*jobs\\b|\\x60\\s*jobs|\\s%[\\d@])",
+   "pattern": "\\b(?:kill|pkill)\\b[^#\\n]*(?:\\$\\(\\s*jobs\\b|\\x60\\s*jobs|\\s%[\\d@])",
    "message": "In a non-interactive zsh job control is off: $(jobs -p) expands EMPTY, so `kill $(jobs -p)` calls kill with no arguments and rc 1 — and `2>/dev/null` silences that proof. Backgrounded loops survive as launchd orphans and spin until killed by hand.",
    "fix": "record the pids at spawn (`pids=\"$pids $!\"`) and `kill $pids` WITHOUT silencing stderr — the usage error IS the alarm; give any load generator its own SECONDS-based expiry so a failed reaper cannot leak an immortal spinner.",
    "primer": "In non-interactive zsh `$(jobs -p)` is empty: `kill $(jobs -p)` reaps nothing. Collect $! at spawn.",

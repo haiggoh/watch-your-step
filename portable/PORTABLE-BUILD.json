@@ -124,19 +124,19 @@
     }
   ],
   "files": {
-    ".claude-plugin/plugin.json": "50372fbfcb857088da29f096a18daa9cbe3afceea67309db3d82eb5e4d314afb",
+    ".claude-plugin/plugin.json": "117f56d6a6c087f9c428aadf4ef2569af78016622de5eeebc891f9c05b4b8e86",
     "hooks/hooks.json": "777a71f30859c28d5c53254259e5ac4f6c50151a08ccd481dc6291819319c431",
     "lib/door/door-kit.json": "4e28199634a56e7126c87314324133dcf601b3ccb58949e4977ee6c5d5dc1bce",
     "lib/door/door-uv.sh": "39f650fd9615b1312ce767b657d6d80596d89dca4919b109967918e47551eeb9",
     "lib/door/door.sh": "201756023b6f6f489c66aada975f29ab7f9c244fd1d2e8fdaee66285ad076aaf",
     "lib/door/needs": "474ff562ee1a34a3563f1cc8020903cf79dce4ee19dfd9d6974de531b4cbfafa",
-    "rules/rules.json": "e3fbbcb5314c4c8a5d50b58240951a342789453a6817d9632b19c419cda46f5d",
+    "rules/rules.json": "a21558c212ba66a9b4bf3422c5b07fade18e42f743d9fb444ee534c39ea19632",
     "scripts/watch-your-step.py": "2bf80333633db82e9a0828b15fcfba1e910ffa082495a623e0aa5850b2961907",
     "scripts/wys-door": "981c06044c7055597ae979d37fb5d83bb22344a6765fb1c7ee1ab7ec7d826c7a",
     "skills/watch-your-step/SKILL.md": "d77469ceff0d1a6c072ae0935396bacbb2fd4f0161564d1a89ea3abdb1707909"
   },
   "schema": "haiggoh-portable-build/1",
-  "source_commit": "5a0382ac06a07570a6eac7a86440b4a8f0c94f6c",
+  "source_commit": "e7a027da6ff28e19b8c74681228c2888236e30a4",
   "source_repo": "haiggoh/watch-your-step",
   "transform_version": "2"
 }

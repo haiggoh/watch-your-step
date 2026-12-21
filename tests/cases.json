@@ -1723,6 +1723,38 @@
    "tool_input": {
     "command": "strings /Applications/Lunar.app/Contents/MacOS/Lunar | grep '\"$@\"'"
    }
+  },
+  {
+   "rule": "zsh/jobs-p-kill-reaper",
+   "expect": "flag",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "pkill $(jobs -p) 2>/dev/null"
+   }
+  },
+  {
+   "rule": "zsh/jobs-p-kill-reaper",
+   "expect": "flag",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "kill `jobs -p` 2>/dev/null"
+   }
+  },
+  {
+   "rule": "zsh/jobs-p-kill-reaper",
+   "expect": "flag",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "kill $(jobs -l) 2>/dev/null"
+   }
+  },
+  {
+   "rule": "zsh/jobs-p-kill-reaper",
+   "expect": "pass",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "echo $(jobs -p)"
+   }
   }
  ]
 }
