@@ -278,7 +278,7 @@
    ],
    "check": "worktree_add_env_dirs",
    "message": "git worktree add checks out tracked files only: the source checkout's gitignored environments (.venv/, node_modules/) are not copied, so the new tree's first test run fails or falls back to the system interpreter, a red suite that reads like a code regression.",
-   "fix": "bootstrap them in the new tree from its own lockfile before the first test run (e.g. uv venv + install, npm ci); a symlink to the source's copy may be stale, so if you symlink, compare each package version with the lockfile first",
+   "fix": "bootstrap them in the new tree from its own lockfile before the first test run (e.g. uv venv + install, npm ci); a symlink to the source's copy may be stale, so if you symlink, compare each package version with the lockfile first Never symlink a venv that holds an EDITABLE install of the repo itself: that install pins the import path to the source checkout, and any -P, -I or changed-cwd subprocess runs the wrong tree — bootstrap a real venv in the worktree instead (uv venv + uv pip install -e .[dev]; obs 0279: the -P subprocess resolved the main checkout and one gate test failed deterministically).",
    "primer": "A new worktree lacks .venv/node_modules; bootstrap from its lockfile before the first test run.",
    "incident": "2026-12-03 and 2026-12-08 (obs 0203), motion-pipeline: a fresh worktree's suite went red on setup, 20 then 39 failures that were environment, not code"
   },
@@ -735,6 +735,54 @@
    "fix": "record the pids at spawn (`pids=\"$pids $!\"`) and `kill $pids` WITHOUT silencing stderr — the usage error IS the alarm; give any load generator its own SECONDS-based expiry so a failed reaper cannot leak an immortal spinner.",
    "primer": "In non-interactive zsh `$(jobs -p)` is empty: `kill $(jobs -p)` reaps nothing. Collect $! at spawn.",
    "incident": "2026-12-20 (obs 0329): 8 backgrounded stress loops from a broker verification one-liner burned ~8 cores for 31 h after their session and worktree were gone (PPID 1, cwd a deleted worktree)."
+  },
+  {
+   "id": "shell/env-prefix-scope",
+   "severity": "warn",
+   "tools": [
+    "Bash"
+   ],
+   "shells": [],
+   "context": [
+    "raw"
+   ],
+   "check": "env_prefix_scope",
+   "message": "A `VAR=x cmd` prefix scopes VAR to that ONE command: a later bare $VAR after ;, &&, ||, | or a newline is EMPTY — its file argument collapses, the command reads stdin and hangs the agent shell.",
+   "fix": "assign as its own statement (f=…; then the commands) or re-export on the later command; give stdin readers </dev/null in one-liners. Heuristic: quoted references after the prefix are not seen — # wys:allow shell/env-prefix-scope on a false positive.",
+   "primer": "A `VAR=x cmd` prefix does not reach a later command on the line; $VAR there is empty.",
+   "incident": "2026-12-13 (obs 0268), session 66e6e81b: `f=$W/CHANGELOG.md python3 - <<EOF` then `sed -n 3,8p $f` — empty $f, sed read stdin, the call hit the 120 s tool timeout."
+  },
+  {
+   "id": "shell/sed-mutation-specials",
+   "severity": "warn",
+   "tools": [
+    "Bash"
+   ],
+   "shells": [],
+   "context": [
+    "raw"
+   ],
+   "check": "sed_mutation_specials",
+   "message": "A backtick in a sed program breaks the sed script itself: BSD sed exits with a parse error, edits NOTHING, and the mutation drill that follows reads green — a red/green drill inverted into a green/green lie.",
+   "fix": "do the edit with a quoted python heredoc instead; and a mutation drill must confirm the mutation LANDED (grep the mutated file or diff it) before the test result counts as a verdict.",
+   "primer": "A backtick inside a sed program no-ops the edit; a drill must grep the mutated file before trusting green.",
+   "incident": "2026-12-14 (obs 0269) QC mutation drill on free-agents prompt tests: sed 'command c' parse error, 0 changes, pytest stayed green."
+  },
+  {
+   "id": "shell/app-bundle-binary",
+   "severity": "warn",
+   "tools": [
+    "Bash"
+   ],
+   "shells": [],
+   "context": [
+    "raw"
+   ],
+   "check": "app_bundle_binary",
+   "message": "An .app bundle's Contents/MacOS binary IS the GUI app: executing it (even with --help) launches a second instance that takes over from the user's running one, and stopping the probe can leave NO instance running.",
+   "fix": "find the CLI wrapper first (strings on the binary, the app's 'Install CLI' menu, /usr/local/bin), and probe under a timeout (perl -e 'alarm 10; exec @ARGV') with a before/after pgrep -x <App> count. Reading the binary (strings/file/otool) is safe and not warned.",
+   "primer": "Never run an .app's Contents/MacOS binary to probe it — that launches the GUI; find the CLI wrapper first.",
+   "incident": "2026-12-16 (obs 0280), session cca6188a: /Applications/Lunar.app/Contents/MacOS/Lunar --help replaced the user's running Lunar; found via pgrep -x Lunar = 0."
   }
  ],
  "primer_notes": [
