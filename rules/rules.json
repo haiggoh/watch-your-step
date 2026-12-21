@@ -717,6 +717,24 @@
    "fix": "the call is redirected to a suffixed sibling path (updatedInput) — review the existing file with Read first, then Edit it",
    "primer": "never-Read existing file -> .unread-N (0156)",
    "incident": "2026-11-25/12-01: two Write-overwrites of files another session had created; caught only by git diff stats (obs 0156)"
+  },
+  {
+   "id": "zsh/jobs-p-kill-reaper",
+   "severity": "warn",
+   "tools": [
+    "Bash"
+   ],
+   "shells": [
+    "zsh"
+   ],
+   "context": [
+    "raw"
+   ],
+   "pattern": "\\bkill\\b[^#\\n]*(?:\\$\\(\\s*jobs\\b|\\x60\\s*jobs|\\s%[\\d@])",
+   "message": "In a non-interactive zsh job control is off: $(jobs -p) expands EMPTY, so `kill $(jobs -p)` calls kill with no arguments and rc 1 — and `2>/dev/null` silences that proof. Backgrounded loops survive as launchd orphans and spin until killed by hand.",
+   "fix": "record the pids at spawn (`pids=\"$pids $!\"`) and `kill $pids` WITHOUT silencing stderr — the usage error IS the alarm; give any load generator its own SECONDS-based expiry so a failed reaper cannot leak an immortal spinner.",
+   "primer": "In non-interactive zsh `$(jobs -p)` is empty: `kill $(jobs -p)` reaps nothing. Collect $! at spawn.",
+   "incident": "2026-12-20 (obs 0329): 8 backgrounded stress loops from a broker verification one-liner burned ~8 cores for 31 h after their session and worktree were gone (PPID 1, cwd a deleted worktree)."
   }
  ],
  "primer_notes": [

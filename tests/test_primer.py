@@ -38,7 +38,8 @@ PRIMER_MAX_LINE = 110    # chars per rule's primer / note line
 # 2026-11-26: raised 4000 -> 4100 for git/force-push-published (plan 2026-11-26-merge-not-rebase-published-branches)
 # 2026-11-30: raised 4100 -> 4200 for shell/background-rc-tail (obs 0173; the block was at 4097 before it)
 # 2026-11-30: raised 4200 -> 4300 for zsh/tied-array-clobber (session 370fc1a5; the block was at 4161 before it)
-PRIMER_MAX_TOTAL = 5100  # chars for all primers + notes together (the injected block's budget;
+PRIMER_MAX_TOTAL = 5550  # chars for all primers + notes together (the injected block's budget;
+#                          5100 -> 5550 on 2026-12-21 for zsh/jobs-p-kill-reaper (obs 0329; block at 5485)
 #                          4300 -> 4400 by user decision 2026-12-09 for git/worktree-add-env-dirs;
 #                          4400 -> 5100 on 2026-12-10 for the obs 0196/0230/0236 primer notes + 3 new rules)
 
@@ -125,7 +126,7 @@ def test_disabled_ids_are_omitted():
 def test_bash_shell_omits_zsh_only_rules():
     text = wys.build_primer(RULES, shell="bash", disabled=set())
     zsh_only = [r for r in RULES if r["shells"] == ["zsh"]]
-    assert len(zsh_only) == 8, "expected the 8 zsh-only rules (obs 0146 added one)"
+    assert len(zsh_only) == 9, "expected the 9 zsh-only rules (obs 0146 added one, obs 0329 the next)"
     for r in zsh_only:
         assert r["primer"] not in text, r["id"]
     for r in RULES:

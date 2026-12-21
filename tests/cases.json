@@ -1639,6 +1639,42 @@
     "file_path": "definitely-new-file-xyz.md",
     "content": "n"
    }
+  },
+  {
+   "rule": "zsh/jobs-p-kill-reaper",
+   "expect": "flag",
+   "tool": "Bash",
+   "shell": "zsh",
+   "tool_input": {
+    "command": "(while :; do :; done) & kill $(jobs -p) 2>/dev/null"
+   }
+  },
+  {
+   "rule": "zsh/jobs-p-kill-reaper",
+   "expect": "flag",
+   "tool": "Bash",
+   "shell": "zsh",
+   "tool_input": {
+    "command": "kill %1 2>/dev/null"
+   }
+  },
+  {
+   "rule": "zsh/jobs-p-kill-reaper",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "zsh",
+   "tool_input": {
+    "command": "pids=\"$pids $!\"; kill $pids"
+   }
+  },
+  {
+   "rule": "zsh/jobs-p-kill-reaper",
+   "expect": "pass",
+   "tool": "Bash",
+   "shell": "bash",
+   "tool_input": {
+    "command": "kill $(jobs -p) 2>/dev/null"
+   }
   }
  ]
 }
