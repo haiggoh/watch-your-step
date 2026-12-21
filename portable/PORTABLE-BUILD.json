@@ -130,13 +130,13 @@
     "lib/door/door-uv.sh": "39f650fd9615b1312ce767b657d6d80596d89dca4919b109967918e47551eeb9",
     "lib/door/door.sh": "201756023b6f6f489c66aada975f29ab7f9c244fd1d2e8fdaee66285ad076aaf",
     "lib/door/needs": "474ff562ee1a34a3563f1cc8020903cf79dce4ee19dfd9d6974de531b4cbfafa",
-    "rules/rules.json": "ad7816d34b79291b724ec23da4c2cd49d004f1c036cb53a564a9045b1cbd5d21",
-    "scripts/watch-your-step.py": "7e2968fab4dc0cb987e52cf73960bdfb28600606c7035c5ee4c063566ea7d8ab",
+    "rules/rules.json": "142e4033176a9841f8854a5f28f6054fae3835ea130bb40702f64de4a4b4506f",
+    "scripts/watch-your-step.py": "2bf80333633db82e9a0828b15fcfba1e910ffa082495a623e0aa5850b2961907",
     "scripts/wys-door": "981c06044c7055597ae979d37fb5d83bb22344a6765fb1c7ee1ab7ec7d826c7a",
     "skills/watch-your-step/SKILL.md": "d77469ceff0d1a6c072ae0935396bacbb2fd4f0161564d1a89ea3abdb1707909"
   },
   "schema": "haiggoh-portable-build/1",
-  "source_commit": "6fd7b86f5c5c3c50e8b1c060893febb47e3fa163",
+  "source_commit": "7c1582eb029dba1a7f3d199a396ea518b5e0cf11",
   "source_repo": "haiggoh/watch-your-step",
   "transform_version": "2"
 }

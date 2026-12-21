@@ -1412,9 +1412,143 @@ def check_unquoted_var_arglist(texts, bare_view=None, **_):
 
 def check_read_pages_non_pdf(texts, tool_input=None, **_):
     """Read's `pages` pages a PDF only; on any other file it is ignored WITHOUT an error and the
-    call returns line 1 again, so a pager loop re-reads the same lines while believing it moved."""
+    call returns line 1 again, so a pager loop re-reads the same lines while believing it moved.
+    0.18.0 (obs 0276, H1 approved): a rewritable shape is REDIRECTED via updatedInput, never
+    blocked — an 'A-B' range becomes offset/limit, a bare N is dropped (the harness ignored it
+    anyway, so the content is unchanged); only a value that cannot be mapped still blocks."""
     ti = tool_input or {}
-    return "pages" in ti and not str(ti.get("file_path", "")).lower().endswith(".pdf")
+    if "pages" not in ti or str(ti.get("file_path", "")).lower().endswith(".pdf"):
+        return False
+    raw = ti.get("pages")
+    m = re.fullmatch(r"\s*(\d+)\s*-\s*(\d+)\s*", str(raw))
+    if m:
+        a, b = int(m.group(1)), int(m.group(2))
+        if a >= 1 and b >= a:
+            return {"redirect": {"offset": a, "limit": b - a + 1},
+                    "drop": ["pages"], "severity": "warn",
+                    "detail": f"pages {raw} on a text file rewritten to offset={a} limit={b - a + 1} — lines have no pages"}
+        return True                      # reversed or zero range: not rewappable
+    if str(raw).strip().isdigit() and int(str(raw).strip()) >= 1:
+        return {"redirect": {}, "drop": ["pages"], "severity": "warn",
+                "detail": f"pages {raw} dropped — text files have no pages and the call reads from line 1 as before; offset=/limit= for a line range"}
+    return True                          # unparseable: block, as before
+
+
+def _top_level_segments(raw):
+    """(start, end) spans of the raw command's top-level statements: split on ;, &&, ||, | and
+    newlines outside quotes, comments and heredoc bodies. A heredoc body belongs to the segment
+    that introduced it."""
+    segs, start, i, n = [], 0, 0, len(raw)
+    quote = None
+    heredoc = None
+    while i < n:
+        c = raw[i]
+        if heredoc is not None:
+            eol = raw.find("\n", i)
+            line = (raw[i:] if eol < 0 else raw[i:eol]).strip("\t").rstrip()
+            if line == heredoc:
+                heredoc = None
+                i = eol if eol >= 0 else n   # the terminator's newline is a segment break
+                continue
+            i = (eol + 1) if eol >= 0 else n
+            continue
+        if quote:
+            if c == "\\" and quote == '"':
+                i += 2
+                continue
+            if c == quote:
+                quote = None
+            i += 1
+            continue
+        if c in "\"'":
+            quote = c
+            i += 1
+            continue
+        if c == "\\":
+            i += 2
+            continue
+        if c == "#":
+            eol = raw.find("\n", i)
+            i = (eol + 1) if eol >= 0 else n
+            continue
+        if c == "<" and raw[i:i + 2] == "<<":
+            m = re.match(r"<<-?\s*(?:\"([A-Za-z_][A-Za-z0-9_]*)\"|'([A-Za-z_][A-Za-z0-9_]*)'|([A-Za-z_][A-Za-z0-9_]*))", raw[i:])
+            if m:
+                heredoc = m.group(1) or m.group(2) or m.group(3)
+                i += m.end()
+                continue
+            i += 1
+            continue
+        if c in ";&|" or c == "\n":
+            j = i
+            while j < n and raw[j] == c:
+                j += 1
+            segs.append((start, i))
+            i = j
+            start = i
+            continue
+        i += 1
+    segs.append((start, n))
+    return [(s, e) for s, e in segs if raw[s:e].strip()]
+
+
+def check_env_prefix_scope(texts, **_):
+    """obs 0268: `VAR=x cmd` scopes VAR to that ONE command; a later bare $VAR after a top-level
+    `;`, `&&`, `||`, `|` or newline is EMPTY — its file argument collapses and the command reads
+    stdin, which hangs an agent shell. A plain assignment statement (nothing after the =) is the
+    legal fix shape and never warns. Quote/comment/heredoc-aware on the raw text; warn-only."""
+    raw = texts[0] if texts else ""
+    if "=" not in raw or "$" not in raw:
+        return False
+    segs = _top_level_segments(raw)
+    prefixed = []
+    for idx, (start, end) in enumerate(segs):
+        seg = raw[start:end]
+        pos = 0
+        names = []
+        while True:
+            m = re.match(r"\s*([A-Za-z_][A-Za-z0-9_]*)(\+?=)(?:\"[^\"]*\"|'[^']*'|[^\s;&|]+)", seg[pos:])
+            if not m:
+                break
+            names.append(m.group(1))
+            pos += m.end()
+        rest = seg[pos:].strip()
+        if names and rest:
+            prefixed.extend((nm, idx) for nm in names)
+    for name, idx in prefixed:
+        for j in range(idx + 1, len(segs)):
+            if re.search(r"\$" + re.escape(name) + r"(?![A-Za-z0-9_])", raw[segs[j][0]:segs[j][1]]):
+                return (f"${name} is read AFTER the '{name}=…' prefix — the prefix scoped it to the "
+                        f"first command only, so that later read is empty")
+    return False
+
+
+def check_sed_mutation_specials(texts, **_):
+    """obs 0269: a backtick inside a sed program breaks the sed script itself — BSD sed exits
+    with a parse error, edits NOTHING, and the mutation drill that follows reads green."""
+    raw = texts[0] if texts else ""
+    if re.search(r"\bsed\b", raw) and "`" in raw:
+        return ("a backtick in this command's sed program breaks the sed script itself (parse "
+                "error, no edit, the drill reads green) — do the edit with a quoted python "
+                "heredoc, and grep the mutated file before trusting the test verdict")
+    return False
+
+
+def check_app_bundle_binary(texts, **_):
+    """obs 0280: an .app bundle's Contents/MacOS binary IS the GUI app — executing it (even with
+    --help) launches a second instance over the user's running one. Warns only when the bundle
+    path is the EXECUTED command word; reading it (strings/file/otool) is safe and passes."""
+    raw = texts[0] if texts else ""
+    for m in re.finditer(r"/[^\s'\";&|]*\.app/Contents/MacOS/[^\s'\";&|]*", raw):
+        head = raw[:m.start()].rstrip()
+        if not re.search(r"(?:\A|;|&&|\|\||\||\n|\s(?:sudo|env|time|nice|nohup|exec))$", head):
+            continue
+        return (f"running an app bundle's main binary ({m.group(0)}) launches the GUI app itself — "
+                "a second instance replaces the user's running one, and stopping the probe can "
+                "leave none. Find the CLI wrapper first (strings on the binary, the app's "
+                "'Install CLI' menu, /usr/local/bin) and probe under a timeout with a "
+                "before/after pgrep -x <App> count")
+    return False
 
 
 def _mid_indent(text, anchor):
@@ -1495,6 +1629,9 @@ CHECKS = {
     "write_overwrite_unread": check_write_overwrite_unread,
     "presence_check_silent": check_presence_check_silent,
     "read_pages_non_pdf": check_read_pages_non_pdf,
+    "env_prefix_scope": check_env_prefix_scope,
+    "sed_mutation_specials": check_sed_mutation_specials,
+    "app_bundle_binary": check_app_bundle_binary,
     "edit_anchor_mid_indent": check_edit_anchor_mid_indent,
     "truncate_before_read": check_truncate_before_read,
     "equals_word": check_equals_word,
@@ -1992,11 +2129,15 @@ def hook_output(hits, tool_input=None):
         return None
     hits = sorted(hits, key=lambda h: h["severity"] != "block")
     out = {"hookEventName": "PreToolUse"}
-    redir = next((h["redirect"] for h in hits if h.get("redirect")), None)
-    if redir is not None:
-        # obs 0156 / D21: redirect the Write to a suffixed sibling instead of blocking
+    redir_hit = next((h for h in hits if h.get("redirect") is not None), None)
+    if redir_hit is not None:
+        # obs 0156 / D21: redirect the Write to a suffixed sibling instead of blocking.
+        # 0.18.0 (obs 0276): the redirect may also DROP keys ("drop": [...]) — a Read pages
+        # rewrite removes the ignored parameter so the loop cannot repeat.
         ti = dict(tool_input or {})
-        ti.update(dict(redir))
+        ti.update(dict(redir_hit["redirect"]))
+        for k in redir_hit.get("drop") or []:
+            ti.pop(k, None)
         out["permissionDecision"] = "allow"
         out["updatedInput"] = ti
         out["additionalContext"] = render(hits)

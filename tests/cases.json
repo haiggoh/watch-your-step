@@ -1639,6 +1639,54 @@
     "file_path": "definitely-new-file-xyz.md",
     "content": "n"
    }
+  },
+  {
+   "rule": "shell/env-prefix-scope",
+   "expect": "flag",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "f=/tmp/a.py wc -l $f.py && sed -n 3p $f"
+   }
+  },
+  {
+   "rule": "shell/env-prefix-scope",
+   "expect": "pass",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "f=/tmp/a.py; wc -l \"$f\""
+   }
+  },
+  {
+   "rule": "shell/sed-mutation-specials",
+   "expect": "flag",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "sed -i '' 's/see `x` here/see y/' file.md"
+   }
+  },
+  {
+   "rule": "shell/sed-mutation-specials",
+   "expect": "pass",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "sed -i '' 's/a/b/' file.md"
+   }
+  },
+  {
+   "rule": "shell/app-bundle-binary",
+   "expect": "flag",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "/Applications/Lunar.app/Contents/MacOS/Lunar --help"
+   }
+  },
+  {
+   "rule": "shell/app-bundle-binary",
+   "expect": "pass",
+   "tool": "Bash",
+   "tool_input": {
+    "command": "strings /Applications/Lunar.app/Contents/MacOS/Lunar | grep '\"$@\"'"
+   }
   }
  ]
 }
