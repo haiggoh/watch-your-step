@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.19.0] — 2026-12-22 — git/inflight-op-destroy: block aborting or removing a stale in-progress git operation
+
+- New blocking rule `git/inflight-op-destroy`. It stops `git {rebase|merge|cherry-pick|revert|am}
+  --abort|--quit` and `git worktree remove <path>` when the target worktree holds an in-progress
+  operation that last moved more than an hour ago (`WYS_INFLIGHT_MIN_AGE_S` overrides the threshold).
+  A hook cannot know who started an operation, so age is the proxy: a state that has sat for an hour is
+  residue or another session's work; a fresh one is the caller's own and passes untouched, so an ordinary
+  `git merge --abort` after your own conflict is not interrupted. If the stale operation really is yours:
+  end the command with `# wys:allow git/inflight-op-destroy`.
+- Incident behind it (2026-12-21): a free session ran `git rebase --abort` in a worktree another session had
+  left mid-rebase, then removed that worktree and its branch. Nothing was lost only because the work had
+  already shipped; nobody had authorised touching it.
+- Precision: each abort verb is checked only against its own operation's markers (`rebase` -> rebase-merge /
+  rebase-apply, `merge` -> MERGE_HEAD, `cherry-pick` -> CHERRY_PICK_HEAD, `revert` -> REVERT_HEAD, `am` ->
+  rebase-apply), so `git cherry-pick --abort` during a stale merge (which git itself refuses) does not fire.
+  `-C <dir>` and `cd <dir> &&` are followed, and linked worktrees resolve their own git dir.
+- Tests (9, against REAL repos mid-conflict): stale and fresh rebase, `-C`/`cd`, merge, a linked worktree
+  holding a stale rebase, a worktree with nothing in flight, nothing to abort, the env threshold, and the
+  rendered message. Five guard mutants were each planted alone and went RED.
+- The primer line is 56 characters, exactly the headroom left in the 5,550-character primer budget; the next
+  rule needs a budget decision.
+
 ## [0.18.1] — 2026-12-21 — jobs-p-kill-reaper: pkill coverage + case gaps closed
 
 ### Changed
