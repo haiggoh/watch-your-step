@@ -1,6 +1,9 @@
 """Stateful git rules: proven against REAL temporary repos, because their verdict depends on repo state."""
 import importlib.util
 import json
+import os
+import pathlib
+import time
 import subprocess
 from pathlib import Path
 
@@ -15,7 +18,7 @@ RULES = json.loads((ROOT / "rules" / "rules.json").read_text())["rules"]
 TESTED = {"git/staged-conflict-markers", "git/worktree-remove-ignored", "git/worktree-add-dirty",
           "git/stash-untracked", "git/branch-delete-unrecoverable", "git/discards-uncommitted",
           "git/pathspec-case", "git/switch-in-primary", "git/force-push-published",
-          "git/worktree-add-env-dirs"}
+          "git/worktree-add-env-dirs", "git/inflight-op-destroy"}
 TESTED_ELSEWHERE = {"zsh/unmatched-glob",            # proven in tests/test_unmatched_glob.py
                     "tool/edit-anchor-mid-indent",   # proven in tests/test_tool_rules.py
                     "shell/python-shebang-mismatch", # proven in tests/test_shebang_rule.py
@@ -1056,3 +1059,111 @@ def test_mutation_the_env_dir_check_is_what_fires(repo, monkeypatch):
     _env_repo(repo, ".venv")
     monkeypatch.setitem(wys.CHECKS, "worktree_add_env_dirs", lambda *a, **k: False)
     assert not fired("git worktree add ../wt-env5 -b feature", repo, "git/worktree-add-env-dirs")
+
+
+# ---- git/inflight-op-destroy: aborting / removing an in-progress operation that is not fresh --------------
+# Incident 2026-12-21: a free session aborted ANOTHER session's mid-rebase in a shared worktree and removed
+# that worktree + branch. A hook cannot know who started an operation; it CAN see how long ago it last moved.
+INFLIGHT = "git/inflight-op-destroy"
+
+
+def run_git(cwd, *args):
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=cwd,
+                          capture_output=True, text=True)
+
+
+def _diverge(r):
+    """Two branches off the current commit that edit ok.txt differently; leaves `work` checked out.
+    Uses no `main` checkout, so it also works inside a linked worktree (main is checked out elsewhere)."""
+    base = run_git(r, "rev-parse", "HEAD").stdout.strip()
+    run_git(r, "checkout", "-q", "-b", "side-" + base[:6])
+    (r / "ok.txt").write_text("side\n")
+    run_git(r, "commit", "-qam", "side")
+    side = "side-" + base[:6]
+    run_git(r, "checkout", "-q", "-b", "work-" + base[:6], base)
+    (r / "ok.txt").write_text("work\n")
+    run_git(r, "commit", "-qam", "work")
+    return side
+
+
+def _age(marker, age_s):
+    t = time.time() - age_s
+    os.utime(marker, (t, t))
+
+
+def mid_rebase(r, age_s):
+    """Leave `r` in the middle of a conflicted rebase whose state last moved age_s seconds ago."""
+    side = _diverge(r)
+    assert run_git(r, "rebase", side).returncode != 0
+    marker = pathlib.Path(run_git(r, "rev-parse", "--absolute-git-dir").stdout.strip()) / "rebase-merge"
+    assert marker.is_dir()
+    _age(marker, age_s)
+    return marker
+
+
+def mid_merge(r, age_s):
+    side = _diverge(r)
+    assert run_git(r, "merge", side).returncode != 0
+    marker = pathlib.Path(run_git(r, "rev-parse", "--absolute-git-dir").stdout.strip()) / "MERGE_HEAD"
+    assert marker.is_file()
+    _age(marker, age_s)
+
+
+HOURS = 3600
+
+
+def test_aborting_a_stale_rebase_is_blocked(repo):
+    mid_rebase(repo, 12 * HOURS)
+    assert fired("git rebase --abort", repo, INFLIGHT)
+    assert fired("git rebase --quit", repo, INFLIGHT)
+
+
+def test_aborting_a_fresh_rebase_is_my_own_work_and_passes(repo):
+    mid_rebase(repo, 60)
+    assert not fired("git rebase --abort", repo, INFLIGHT)
+
+
+def test_dash_C_and_cd_find_the_stale_rebase(repo, tmp_path):
+    mid_rebase(repo, 5 * HOURS)
+    assert fired(f"git -C {repo} rebase --abort", tmp_path, INFLIGHT)
+    assert fired(f"cd {repo} && git rebase --abort", tmp_path, INFLIGHT)
+
+
+def test_stale_merge_cherry_pick_and_friends_are_covered(repo):
+    mid_merge(repo, 3 * HOURS)
+    assert fired("git merge --abort", repo, INFLIGHT)
+    assert not fired("git cherry-pick --abort", repo, INFLIGHT)   # no cherry-pick in flight there: git itself errors
+
+
+def test_removing_a_worktree_that_holds_a_stale_rebase_is_blocked(repo, tmp_path):
+    wt = tmp_path / "wt-foreign"
+    assert run_git(repo, "worktree", "add", "-q", str(wt), "-b", "feat").returncode == 0
+    mid_rebase(wt, 8 * HOURS)
+    assert fired(f"git worktree remove {wt}", repo, INFLIGHT)
+    assert fired(f"git -C {repo} worktree remove --force {wt}", tmp_path, INFLIGHT)
+
+
+def test_removing_a_worktree_with_no_operation_in_flight_passes(repo, tmp_path):
+    wt = tmp_path / "wt-quiet"
+    assert run_git(repo, "worktree", "add", "-q", str(wt), "-b", "feat2").returncode == 0
+    assert not fired(f"git worktree remove {wt}", repo, INFLIGHT)
+
+
+def test_abort_with_nothing_in_flight_passes(repo):
+    assert not fired("git rebase --abort", repo, INFLIGHT)
+    assert not fired("git merge --abort", repo, INFLIGHT)
+
+
+def test_threshold_is_overridable_by_env(repo, monkeypatch):
+    mid_rebase(repo, 600)                                   # ten minutes old
+    assert not fired("git rebase --abort", repo, INFLIGHT)
+    monkeypatch.setenv("WYS_INFLIGHT_MIN_AGE_S", "300")
+    assert fired("git rebase --abort", repo, INFLIGHT)
+
+
+def test_the_stale_hit_names_what_and_how_old(repo):
+    mid_rebase(repo, 12 * HOURS)
+    hits = wys.evaluate("Bash", {"command": "git rebase --abort"}, shell="zsh", user="t", rules=RULES, cwd=str(repo))
+    h = next(h for h in hits if h["id"] == INFLIGHT)
+    text = wys.render([h])
+    assert "rebase" in text and "12 h" in text and h["severity"] == "block"

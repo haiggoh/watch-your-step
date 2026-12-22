@@ -568,6 +568,23 @@
    "incident": "obs 0071 (2026-10-28, recurred 2026-11-11): _playbooks typed _PLAYBOOKS — add staged it, commit failed 'pathspec did not match'; status/log reported absence for the tracked file."
   },
   {
+   "id": "git/inflight-op-destroy",
+   "severity": "block",
+   "stateful": true,
+   "tools": [
+    "Bash"
+   ],
+   "shells": [],
+   "context": [
+    "raw"
+   ],
+   "check": "inflight_op_destroy",
+   "message": "this aborts, quits or removes a git operation (rebase, merge, cherry-pick, revert, am) that has been sitting for over an hour: it is residue or ANOTHER session's work, and nothing in the command proves it is yours",
+   "fix": "if you started it, say so by ending the command with  # wys:allow git/inflight-op-destroy ; if it is not yours, leave it, report it, and let its owner finish or abort it (a worktree you did not create is not yours to remove)",
+   "primer": "Never abort or remove a git operation or worktree you did not start; a stale in-progress rebase/merge needs its owner or an explicit # wys:allow.",
+   "incident": "2026-12-21: a free session ran git rebase --abort in .wt/ct-btally, which another session had left mid-rebase, then removed that worktree and branch; no data was lost only because the work had already shipped"
+  },
+  {
    "id": "git/switch-in-primary",
    "severity": "warn",
    "stateful": true,

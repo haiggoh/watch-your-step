@@ -1623,6 +1623,65 @@ def check_write_overwrite_unread(texts, tool_input=None, cwd=None, session=None,
             "detail": f"target exists and was not Read in this session — redirected to {cand}"}
 
 
+# --- git/inflight-op-destroy: aborting or removing an operation that is NOT fresh
+# 2026-12-21: a free session ran `git rebase --abort` in a worktree another session had left mid-rebase,
+# then removed that worktree and its branch. Nothing was lost (the work had shipped) but nobody authorised
+# it, and a hook cannot know who STARTED an operation. It CAN see how long ago the operation last moved:
+# a state that has sat for an hour is residue or someone else's; a fresh one is the caller's own work.
+# shortcut: age is a proxy for "not mine" - a long conflict you really are resolving needs the override
+# `# wys:allow git/inflight-op-destroy`; upgrade only if that override turns out to fire often.
+INFLIGHT_ABORT = re.compile(GIT_PREFIX + r"\s+(rebase|merge|cherry-pick|revert|am)\s+--(?:abort|quit)\b")
+# Each verb is checked only against ITS OWN operation's markers: `git cherry-pick --abort` while a stale
+# MERGE is in flight is refused by git itself and destroys nothing, so it must not fire.
+INFLIGHT_VERB_MARKERS = {"rebase": ("rebase-merge", "rebase-apply"), "merge": ("MERGE_HEAD",),
+                         "cherry-pick": ("CHERRY_PICK_HEAD",), "revert": ("REVERT_HEAD",), "am": ("rebase-apply",)}
+INFLIGHT_MARKERS = ("rebase-merge", "rebase-apply", "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD")
+INFLIGHT_MIN_AGE_S = 3600
+
+
+def _inflight_state(d, markers=INFLIGHT_MARKERS):
+    """(marker, age in seconds) of the most recently moved in-progress operation in the worktree at d."""
+    import time as _time
+    best = None
+    for name in markers:
+        out = git(["rev-parse", "--git-path", name], d)
+        if not out:
+            continue
+        p = out.strip()
+        p = p if os.path.isabs(p) else os.path.join(d, p)
+        try:
+            age = _time.time() - os.stat(p).st_mtime
+        except OSError:
+            continue
+        if best is None or age < best[1]:
+            best = (name, age)
+    return best
+
+
+def check_inflight_op_destroy(texts, bare_view, cwd=None, **_):
+    try:
+        floor = float(os.environ.get("WYS_INFLIGHT_MIN_AGE_S", INFLIGHT_MIN_AGE_S))
+    except ValueError:
+        floor = INFLIGHT_MIN_AGE_S
+    targets = []   # (directory, markers that count as "this command's operation")
+    for m in INFLIGHT_ABORT.finditer(bare_view):
+        d = resolve_dir(bare_view[: m.start()], _git_opts(m.group(1))[0], cwd)
+        if d:
+            targets.append((d, INFLIGHT_VERB_MARKERS[m.group(2)]))
+    for m in WORKTREE_REMOVE.finditer(bare_view):
+        d = resolve_dir(bare_view[: m.start()], m.group(2), cwd)
+        if not d or m.group(3) == "Q":
+            continue
+        t = os.path.normpath(os.path.join(d, os.path.expanduser(m.group(3))))
+        if os.path.isdir(t):
+            targets.append((t, INFLIGHT_MARKERS))
+    for d, markers in targets:
+        st = _inflight_state(d, markers)
+        if st and st[1] >= floor:
+            return f"(a `{st[0]}` operation in {d} last moved {st[1] / 3600:.0f} h ago)"
+    return False
+
+
 CHECKS = {
     "home_typo": check_home_typo,
     "hash_comment_chain": check_hash_comment_chain,
@@ -1637,6 +1696,7 @@ CHECKS = {
     "equals_word": check_equals_word,
     "staged_conflict_markers": check_staged_conflict_markers,
     "worktree_remove_ignored": check_worktree_remove_ignored,
+    "inflight_op_destroy": check_inflight_op_destroy,
     "unmatched_glob": check_unmatched_glob,
     "dash_glob": check_dash_glob,
     "worktree_add_dirty": check_worktree_add_dirty,
