@@ -948,6 +948,7 @@ def check_worktree_add_env_dirs(texts, bare_view, cwd=None, **_):
     return False
 
 
+# setsid: a Linux (util-linux) command — macOS ships none — kept so Linux command lines parse.
 PS_WRAPPERS = {"sudo", "env", "nohup", "command", "exec", "time", "nice", "stdbuf", "setsid", "xargs"}
 PS_ARGV_AUX = re.compile(r"^-{0,2}(?:aux|ax)(?:ww)?$")
 PS_ARGV_O_SPEC = re.compile(r"(?:^|,)(?:args|command|cmd)(?:=|$)")
@@ -1353,6 +1354,7 @@ def check_discards_uncommitted(texts, bare_view, cwd=None, **_):
 
 
 ARG_LIST_CMDS = ("grep", "find", "ls", "rm", "cp", "mv", "cat", "wc")
+# setsid: a Linux (util-linux) command — macOS ships none — kept so Linux command lines parse.
 CMD_WRAPPERS = {"sudo", "env", "nohup", "command", "exec", "time", "nice", "stdbuf", "setsid", "xargs"}
 WRAPPER_VALUE_FLAGS = {"-u", "-n"}  # sudo -u USER CMD / nice -n N CMD: the next token is the value
 UNQUOTED_ARG_VAR = re.compile(r"\$(?:\{(?!=)([A-Za-z_]\w*)\}|(?![{(])(?![_0-9])([A-Za-z_]\w*)(?![\w/.,\[]))")
