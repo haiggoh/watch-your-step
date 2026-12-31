@@ -10,6 +10,9 @@
 ### Changed — vendored door kit updated to run-to-completion 1.21.1
 - `lib/door/` (the shim the hooks start through) is re-vendored from run-to-completion 1.21.1 (it was
   1.16.0), so the ship gate's `door-kit check` passes again. The portable copy is rebuilt to match.
+- The new kit's once-per-session notice (`door_once`) stamps its marker with `date` and reads it with `head`,
+  so a recycled parent PID can no longer silence a live session. `tests/test_doors.sh` runs that path with a
+  stub PATH, which now also carries `date` and `head`; without them the second call printed again.
 
 ## [0.19.0] — 2026-12-22 — git/inflight-op-destroy: block aborting or removing a stale in-progress git operation
 

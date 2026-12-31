@@ -52,6 +52,10 @@ esac
 echo "== reason path: no python3 on PATH -> ONE reason, exit 0, once per session, nothing installed =="
 mkdir -p "$T/bin" "$T/clthome"
 ln -s /bin/mkdir "$T/bin/mkdir"
+# door kit >= rtc 1.17.5: door_once stamps its marker with `date +%s` and reads it back with
+# `head` (a TTL so a recycled PPID cannot silence a live session); this stub PATH must carry both.
+ln -s /bin/date "$T/bin/date"
+ln -s /usr/bin/head "$T/bin/head"
 # A failing xcode-select (the kit's own test recipe) makes door_need_python exclude the
 # /usr/bin/python3 shim: on a CLT Mac that shim is a real 3.9 and would be found by absolute
 # path even with this stub PATH — without the stub there IS no missing-python reason here.
