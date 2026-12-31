@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.1] — 2026-12-31 — setsid explained where it appears
+
+### Docs — setsid explained where it is mentioned
+- `bin/watch-your-step.py` lists `setsid` among the command wrappers it looks through. A comment now says in
+  place that `setsid` is a Linux (util-linux) command that macOS does not ship, and that the entry stays so
+  Linux command lines still parse. The portable copy is rebuilt to match. Comment only; no rule changes.
+
 ## [0.19.0] — 2026-12-22 — git/inflight-op-destroy: block aborting or removing a stale in-progress git operation
 
 - New blocking rule `git/inflight-op-destroy`. It stops `git {rebase|merge|cherry-pick|revert|am}
