@@ -7,6 +7,10 @@
   place that `setsid` is a Linux (util-linux) command that macOS does not ship, and that the entry stays so
   Linux command lines still parse. The portable copy is rebuilt to match. Comment only; no rule changes.
 
+### Changed — vendored door kit updated to run-to-completion 1.21.1
+- `lib/door/` (the shim the hooks start through) is re-vendored from run-to-completion 1.21.1 (it was
+  1.16.0), so the ship gate's `door-kit check` passes again. The portable copy is rebuilt to match.
+
 ## [0.19.0] — 2026-12-22 — git/inflight-op-destroy: block aborting or removing a stale in-progress git operation
 
 - New blocking rule `git/inflight-op-destroy`. It stops `git {rebase|merge|cherry-pick|revert|am}
